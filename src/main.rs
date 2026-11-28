@@ -38,6 +38,8 @@ async fn main() {
     let mut dungeon = vec![vec![0; dungeon_width]; dungeon_height];
     let mut was_on_pit = false;
     let mut can_take_pit_damage = true;
+    let mut enemies:Vec<Enemy> = Vec::new();
+
 
 
     let combat_rooms: Vec<RoomTemplate> = Vec::from([
@@ -386,6 +388,13 @@ async fn main() {
     player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
     player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
 
+    enemies.push(Enemy {
+        x: (room_x as f32 + 3.0) * tile_size,
+        y: (room_y as f32 + 3.0) * tile_size,
+        health: 30,
+        speed: 100.0,
+    });
+
     let spawn_x = player_x;
     let spawn_y = player_y;
 
@@ -543,6 +552,28 @@ async fn main() {
             },
         );
 
+        if !game_over {
+            for enemy in &mut enemies {
+                let enemy_direction = vec2(
+                    (player_x + 64.0) - (enemy.x + 32.0),
+                    (player_y + 64.0) - (enemy.y + 32.0),
+                ).normalize_or_zero();
+
+                enemy.x += enemy_direction.x * enemy.speed + get_frame_time();
+                enemy.y += enemy_direction.y * enemy.speed * get_frame_time();
+            }
+        }
+
+        for enemy in &enemies {
+            draw_rectangle(
+                enemy.x,
+                enemy.y,
+                64.0,
+                64.0,
+                RED,
+            );
+        }
+
         set_default_camera();
 
         // Health bar background
@@ -628,6 +659,13 @@ struct RoomTemplate {
     shape: RoomShape,
     doors: Vec<DoorDirection>,
     obstacles: Vec<Obstacle>,
+}
+
+struct Enemy {
+    x: f32,
+    y: f32,
+    health: i32,
+    speed: f32,
 }
 
 enum ObstacleType {
