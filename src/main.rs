@@ -395,6 +395,13 @@ async fn main() {
         speed: 100.0,
     });
 
+    enemies.push(Enemy {
+        x: (room_x as f32 + 8.0) * tile_size,
+        y: (room_y as f32 + 8.0) * tile_size,
+        health: 30,
+        speed: 100.0,
+    });
+
     let spawn_x = player_x;
     let spawn_y = player_y;
 
@@ -559,8 +566,19 @@ async fn main() {
                     (player_y + 64.0) - (enemy.y + 32.0),
                 ).normalize_or_zero();
 
-                enemy.x += enemy_direction.x * enemy.speed + get_frame_time();
-                enemy.y += enemy_direction.y * enemy.speed * get_frame_time();
+                let movement = enemy_direction * enemy.speed * get_frame_time();
+
+                let next_x = enemy.x + movement.x;
+
+                if !check_collision(&dungeon, next_x, enemy.y, 63.0, tile_size) {
+                    enemy.x = next_x;
+                }
+
+                let next_y = enemy.y + movement.y;
+
+                if !check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
+                    enemy.y = next_y
+                }
             }
         }
 
