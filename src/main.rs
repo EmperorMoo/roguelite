@@ -425,6 +425,14 @@ async fn main() {
         }
         clear_background(BLACK);
 
+        if player_attack_cooldown > 0.0 {
+            player_attack_cooldown -= get_frame_time();
+
+            if player_attack_cooldown < 0.0 {
+                player_attack_cooldown = 0.0;
+            }
+        }
+
         let attack_pressed =
         is_key_pressed(KeyCode::Space) || 
         is_mouse_button_pressed(MouseButton::Left);
@@ -572,7 +580,9 @@ async fn main() {
             },
         );
 
-        if attack_pressed && !game_over {
+        if attack_pressed && !game_over && player_attack_cooldown <= 0.0 {
+            player_attack_cooldown = 0.4;
+
             for enemy in &mut enemies {
                 let distance_to_enemy = vec2(
                     (enemy.x + 32.0) - (player_x + 64.0),
@@ -666,6 +676,25 @@ async fn main() {
         }
 
         for enemy in &enemies {
+
+            let health_percentage = enemy.health as f32 / 30.0;
+
+            draw_rectangle(
+                enemy.x,
+                enemy.y - 12.0,
+                64.0,
+                6.0,
+                DARKGRAY,
+            );
+
+            draw_rectangle(
+                enemy.x,
+                enemy.y - 12.0,
+                64.0 * health_percentage,
+                6.0,
+                GREEN,
+            );
+            
             draw_rectangle(
                 enemy.x,
                 enemy.y,
