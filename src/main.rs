@@ -39,6 +39,9 @@ async fn main() {
     let mut was_on_pit = false;
     let mut can_take_pit_damage = true;
     let mut enemies:Vec<Enemy> = Vec::new();
+    let player_damage = 20;
+    let player_attack_range = 150.0;
+    let mut player_attack_cooldown = 0.0;
 
 
 
@@ -422,6 +425,10 @@ async fn main() {
         }
         clear_background(BLACK);
 
+        let attack_pressed =
+        is_key_pressed(KeyCode::Space) || 
+        is_mouse_button_pressed(MouseButton::Left);
+
         if !game_over {
 
         let mut move_x = 0.0;
@@ -564,6 +571,21 @@ async fn main() {
                 ..Default::default()
             },
         );
+
+        if attack_pressed && !game_over {
+            for enemy in &mut enemies {
+                let distance_to_enemy = vec2(
+                    (enemy.x + 32.0) - (player_x + 64.0),
+                    (enemy.y + 32.0) - (player_y + 64.0),
+                );
+
+                if distance_to_enemy.length() <= player_attack_range {
+                    enemy.health -= player_damage;
+                }
+            }
+
+            enemies.retain(|enemy|enemy.health > 0);
+        }
 
         let enemy_positions: Vec<Vec2> = enemies
         .iter()
