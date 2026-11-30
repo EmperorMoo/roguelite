@@ -393,6 +393,7 @@ async fn main() {
         y: (room_y as f32 + 3.0) * tile_size,
         health: 30,
         speed: 100.0,
+        attack_cooldown: 0.0,
     });
 
     enemies.push(Enemy {
@@ -400,6 +401,7 @@ async fn main() {
         y: (room_y as f32 + 8.0) * tile_size,
         health: 30,
         speed: 100.0,
+        attack_cooldown: 0.0,
     });
 
     let spawn_x = player_x;
@@ -559,14 +561,52 @@ async fn main() {
             },
         );
 
+        let enemy_positions: Vec<Vec2> = enemies
+        .iter()
+        .map(|enemy| vec2(enemy.x, enemy.y))
+        .collect();
+
         if !game_over {
-            for enemy in &mut enemies {
-                let enemy_direction = vec2(
+            for (index, enemy) in enemies.iter_mut().enumerate() {
+                let distance_to_player = vec2(
                     (player_x + 64.0) - (enemy.x + 32.0),
                     (player_y + 64.0) - (enemy.y + 32.0),
-                ).normalize_or_zero();
+                );
 
-                let movement = enemy_direction * enemy.speed * get_frame_time();
+                let distance = distance_to_player.length();
+
+                let enemy_direction = if distance > 120.0 {
+
+                    distance_to_player.normalize_or_zero()
+                } else {
+                    vec2(0.0, 0.0)
+                };
+
+
+                    let mut seperation = vec2(0.0, 0.0);
+
+                    for (other_index, other_position) in enemy_positions.iter().enumerate() {
+                        if index == other_index {
+                            continue;
+                        }
+
+                        let distance = vec2(enemy.x, enemy.y) - *other_position;
+                        let distance_length = distance.length();
+
+                        if distance_length > 0.0 && distance_length < 100.0 {
+                            seperation+= distance.normalize() * (100.0 - distance_length) / 100.0;
+                        }
+                    }
+                
+                let combined_direction = (enemy_direction + seperation * 1.5).normalize_or_zero();
+                let movement = combined_direction * enemy.speed * get_frame_time();
+
+                //for other_enemy in &enemies {
+                    //let distance = vec2(
+                        //enemy.x - other_enemy.x,
+                        //enemy.y - other_enemy.y,
+                    //);
+                //}
 
                 let next_x = enemy.x + movement.x;
 
@@ -684,6 +724,7 @@ struct Enemy {
     y: f32,
     health: i32,
     speed: f32,
+    attack_cooldown: f32,
 }
 
 enum ObstacleType {
