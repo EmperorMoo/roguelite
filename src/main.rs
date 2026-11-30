@@ -391,6 +391,8 @@ async fn main() {
     enemies.push(Enemy {
         x: (room_x as f32 + 3.0) * tile_size,
         y: (room_y as f32 + 3.0) * tile_size,
+        spawn_x: (room_x as f32 + 3.0) * tile_size,
+        spawn_y: ( room_y as f32 + 3.0) * tile_size,
         health: 30,
         speed: 100.0,
         attack_cooldown: 0.0,
@@ -399,6 +401,8 @@ async fn main() {
     enemies.push(Enemy {
         x: (room_x as f32 + 8.0) * tile_size,
         y: (room_y as f32 + 8.0) * tile_size,
+        spawn_x: (room_x as f32 + 8.0) * tile_size,
+        spawn_y: (room_y as f32 + 8.0) * tile_size,
         health: 30,
         speed: 100.0,
         attack_cooldown: 0.0,
@@ -568,12 +572,29 @@ async fn main() {
 
         if !game_over {
             for (index, enemy) in enemies.iter_mut().enumerate() {
+
+                if enemy.attack_cooldown > 0.0 {
+                    enemy.attack_cooldown -= get_frame_time();
+
+                    if enemy.attack_cooldown < 0.0 {
+                        enemy.attack_cooldown = 0.0;
+                    }
+                }
                 let distance_to_player = vec2(
                     (player_x + 64.0) - (enemy.x + 32.0),
                     (player_y + 64.0) - (enemy.y + 32.0),
                 );
 
                 let distance = distance_to_player.length();
+
+                if distance <= 120.0 && enemy.attack_cooldown <= 0.0 {
+                    player_health = (player_health - 10).max(0);
+                    enemy.attack_cooldown = 1.5;
+
+                    if player_health <= 0 {
+                        game_over = true;
+                    }
+                }
 
                 let enemy_direction = if distance > 120.0 {
 
@@ -686,6 +707,12 @@ async fn main() {
                 player_x = spawn_x;
                 player_y = spawn_y;
                 was_on_pit = false;
+                for enemy in &mut enemies {
+                    enemy.x = enemy.spawn_x;
+                    enemy.y = enemy.spawn_y;
+                    enemy.health = 30;
+                    enemy.attack_cooldown = 0.0;
+                }
                 game_over = false;
             }
         }
@@ -722,6 +749,8 @@ struct RoomTemplate {
 struct Enemy {
     x: f32,
     y: f32,
+    spawn_x: f32,
+    spawn_y: f32,
     health: i32,
     speed: f32,
     attack_cooldown: f32,
