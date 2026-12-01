@@ -399,6 +399,7 @@ async fn main() {
         health: 30,
         speed: 100.0,
         attack_cooldown: 0.0,
+        max_health: 30,
     });
 
     enemies.push(Enemy {
@@ -406,9 +407,10 @@ async fn main() {
         y: (room_y as f32 + 8.0) * tile_size,
         spawn_x: (room_x as f32 + 8.0) * tile_size,
         spawn_y: (room_y as f32 + 8.0) * tile_size,
-        health: 30,
+        health: 60,
         speed: 100.0,
         attack_cooldown: 0.0,
+        max_health: 60,
     });
 
     let spawn_x = player_x;
@@ -677,7 +679,7 @@ async fn main() {
 
         for enemy in &enemies {
 
-            let health_percentage = enemy.health as f32 / 30.0;
+            let health_percentage = enemy.health as f32 / enemy.max_health as f32;
 
             draw_rectangle(
                 enemy.x,
@@ -687,6 +689,15 @@ async fn main() {
                 DARKGRAY,
             );
 
+            draw_rectangle_lines(
+                enemy.x,
+                enemy.y - 12.0,
+                64.0,
+                6.0,
+                1.0,
+                BLACK,
+            );
+
             draw_rectangle(
                 enemy.x,
                 enemy.y - 12.0,
@@ -694,7 +705,7 @@ async fn main() {
                 6.0,
                 GREEN,
             );
-            
+
             draw_rectangle(
                 enemy.x,
                 enemy.y,
@@ -761,7 +772,7 @@ async fn main() {
                 for enemy in &mut enemies {
                     enemy.x = enemy.spawn_x;
                     enemy.y = enemy.spawn_y;
-                    enemy.health = 30;
+                    enemy.health = enemy.max_health;
                     enemy.attack_cooldown = 0.0;
                 }
                 game_over = false;
@@ -805,6 +816,7 @@ struct Enemy {
     health: i32,
     speed: f32,
     attack_cooldown: f32,
+    max_health: i32,
 }
 
 enum ObstacleType {
