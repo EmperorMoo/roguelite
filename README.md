@@ -1,6 +1,9 @@
 Making a dungeon crawling, 2D, top-down roguelite.
 It doesn't even look like a game yet but hopefully it will soon.
 Just use arrow or ASWD keys to move.
+Space bar and left click can both be used to attack the enemies.
+Sorry the attacks are very basic and inivisible for now.
+I can only do so much art per week.
 Hopefully more controls will be added fairly soon.
 Using macroquad for the game engine.
 Coding in Rust.
