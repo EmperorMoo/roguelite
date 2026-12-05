@@ -42,6 +42,9 @@ async fn main() {
     let player_damage = 20;
     let player_attack_range = 150.0;
     let mut player_attack_cooldown = 0.0;
+    let mut knockback_velocity = vec2(0.0, 0.0);
+    let knockback_strength = 700.0;
+    let mut knockback_timer = 0.0;
 
 
 
@@ -400,6 +403,9 @@ async fn main() {
         speed: 100.0,
         attack_cooldown: 0.0,
         max_health: 30,
+        knockback_velocity: vec2(0.0, 0.0),
+        knockback_timer: 0.0,
+        knockback_resistance: 1.0,
     });
 
     enemies.push(Enemy {
@@ -411,6 +417,9 @@ async fn main() {
         speed: 100.0,
         attack_cooldown: 0.0,
         max_health: 60,
+        knockback_velocity: vec2(0.0, 0.0),
+        knockback_timer: 0.0,
+        knockback_resistance: 1.0,
     });
 
     let spawn_x = player_x;
@@ -476,6 +485,24 @@ async fn main() {
 
         if !check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
             player_y = next_y;
+        }
+
+        if knockback_timer > 0.0 {
+            knockback_timer -= get_frame_time();
+
+            let knockback_movement = knockback_velocity * get_frame_time();
+
+            let next_x = player_x + knockback_movement.x;
+
+            if !check_collision(&dungeon, next_x, player_y, 128.0, tile_size) {
+                player_x = next_x;
+            }
+
+            let next_y = player_y + knockback_movement.y;
+
+            if !check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
+                player_y = next_y;
+            }
         }
     }
 
@@ -593,8 +620,17 @@ async fn main() {
 
                 if distance_to_enemy.length() <= player_attack_range {
                     enemy.health -= player_damage;
+                    
+                let knockback_direction = vec2(
+                    (enemy.x + 32.0) - (player_x + 64.0),
+                    (enemy.y + 32.0) - (player_y + 64.0),
+                ).normalize_or_zero();
+
+                enemy.knockback_velocity = knockback_direction * 600.0 / enemy.knockback_resistance;
+                enemy.knockback_timer = 0.2;
                 }
             }
+
 
             enemies.retain(|enemy|enemy.health > 0);
         }
@@ -624,6 +660,14 @@ async fn main() {
                 if distance <= 120.0 && enemy.attack_cooldown <= 0.0 {
                     player_health = (player_health - 10).max(0);
                     enemy.attack_cooldown = 1.5;
+
+                    let knockback_direction = vec2(
+                        (player_x + 64.0) - (enemy.x + 32.0),
+                        (player_y + 64.0) - (enemy.y + 32.0),
+                    ).normalize_or_zero();
+
+                    knockback_velocity = knockback_direction * knockback_strength;
+                    knockback_timer = 0.2;
 
                     if player_health <= 0 {
                         game_over = true;
@@ -656,12 +700,23 @@ async fn main() {
                 let combined_direction = (enemy_direction + seperation * 1.5).normalize_or_zero();
                 let movement = combined_direction * enemy.speed * get_frame_time();
 
-                //for other_enemy in &enemies {
-                    //let distance = vec2(
-                        //enemy.x - other_enemy.x,
-                        //enemy.y - other_enemy.y,
-                    //);
-                //}
+                if enemy.knockback_timer > 0.0 {
+                    enemy.knockback_timer -= get_frame_time();
+
+                    let knockback_movement = enemy.knockback_velocity * get_frame_time();
+
+                    let next_x = enemy.x + knockback_movement.x;
+
+                    if !check_collision(&dungeon, next_x, enemy.y, 63.0, tile_size) {
+                        enemy.x = next_x;
+                    }
+
+                    let next_y = enemy.y + knockback_movement.y;
+
+                    if !check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
+                        enemy.y = next_y;
+                    }
+                }
 
                 let next_x = enemy.x + movement.x;
 
@@ -680,13 +735,33 @@ async fn main() {
         for enemy in &enemies {
 
             let health_percentage = enemy.health as f32 / enemy.max_health as f32;
+            let health_color = if health_percentage > 0.5 {
+                let t = (health_percentage - 0.5) * 2.0;
+
+                Color::new(
+                    1.0 - t,
+                    1.0,
+                    0.0,
+                    1.0,
+                )
+            } else {
+                let t = health_percentage * 2.0;
+                
+                Color::new(
+                    1.0,
+                    t,
+                    0.0,
+                    1.0,
+                )
+            };
+
 
             draw_rectangle(
                 enemy.x,
                 enemy.y - 12.0,
-                64.0,
+                64.0 * health_percentage,
                 6.0,
-                DARKGRAY,
+                health_color,
             );
 
             draw_rectangle_lines(
@@ -703,7 +778,7 @@ async fn main() {
                 enemy.y - 12.0,
                 64.0 * health_percentage,
                 6.0,
-                GREEN,
+                health_color,
             );
 
             draw_rectangle(
@@ -817,6 +892,9 @@ struct Enemy {
     speed: f32,
     attack_cooldown: f32,
     max_health: i32,
+    knockback_velocity: Vec2,
+    knockback_timer: f32,
+    knockback_resistance: f32,
 }
 
 enum ObstacleType {
