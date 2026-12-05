@@ -133,6 +133,15 @@ async fn main() {
                 ObstacleType::Pillar,
                 },
             ],
+
+            spawn_points: vec! [
+                SpawnPoint { x: 5, y: 5 },
+                SpawnPoint { x: 34, y: 5 },
+                SpawnPoint { x: 5, y: 24 },
+                SpawnPoint { x: 34, y: 24 },
+                SpawnPoint { x: 20, y: 5 },
+                SpawnPoint { x: 20, y: 24 },
+            ]
         },
 
         RoomTemplate {
@@ -200,6 +209,15 @@ async fn main() {
                 ObstacleType::Pillar,
                 },
             ],
+
+            spawn_points: vec![
+                SpawnPoint { x: 5, y: 5 },
+                SpawnPoint { x: 24, y: 5 },
+                SpawnPoint { x: 5, y: 34 },
+                SpawnPoint { x: 24, y: 34 },
+                SpawnPoint { x: 15, y: 34 },
+                SpawnPoint { x: 15, y: 29 },
+            ]
         },
 
         RoomTemplate {
@@ -266,6 +284,17 @@ async fn main() {
                     obstacle_type:
                 ObstacleType::Pillar,
                 },
+            ],
+
+            spawn_points: vec![
+                SpawnPoint { x: 3, y: 3 },
+                SpawnPoint { x: 36, y: 3 },
+                SpawnPoint { x: 3, y: 25 },
+                SpawnPoint { x: 36, y: 25 },
+                SpawnPoint { x: 14, y: 5 },
+                SpawnPoint { x: 24, y: 5 },
+                SpawnPoint { x: 14, y: 23 },
+                SpawnPoint { x: 24, y: 23 },
             ],
         },
     ]);
@@ -394,33 +423,41 @@ async fn main() {
     player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
     player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
 
-    enemies.push(Enemy {
-        x: (room_x as f32 + 3.0) * tile_size,
-        y: (room_y as f32 + 3.0) * tile_size,
-        spawn_x: (room_x as f32 + 3.0) * tile_size,
-        spawn_y: ( room_y as f32 + 3.0) * tile_size,
-        health: 30,
-        speed: 100.0,
-        attack_cooldown: 0.0,
-        max_health: 30,
-        knockback_velocity: vec2(0.0, 0.0),
-        knockback_timer: 0.0,
-        knockback_resistance: 1.0,
-    });
+    spawn_enemies(
+        &mut enemies,
+        &selected_room.spawn_points,
+        room_x,
+        room_y,
+        tile_size,
+    );
 
-    enemies.push(Enemy {
-        x: (room_x as f32 + 8.0) * tile_size,
-        y: (room_y as f32 + 8.0) * tile_size,
-        spawn_x: (room_x as f32 + 8.0) * tile_size,
-        spawn_y: (room_y as f32 + 8.0) * tile_size,
-        health: 60,
-        speed: 100.0,
-        attack_cooldown: 0.0,
-        max_health: 60,
-        knockback_velocity: vec2(0.0, 0.0),
-        knockback_timer: 0.0,
-        knockback_resistance: 1.0,
-    });
+    //enemies.push(Enemy {
+        //x: (room_x as f32 + 3.0) * tile_size,
+        //y: (room_y as f32 + 3.0) * tile_size,
+        //spawn_x: (room_x as f32 + 3.0) * tile_size,
+        //spawn_y: ( room_y as f32 + 3.0) * tile_size,
+        //health: 30,
+        //speed: 100.0,
+        //attack_cooldown: 0.0,
+        //max_health: 30,
+        //knockback_velocity: vec2(0.0, 0.0),
+        //knockback_timer: 0.0,
+        //knockback_resistance: 1.0,
+    //});
+
+    //enemies.push(Enemy {
+        //x: (room_x as f32 + 8.0) * tile_size,
+        //y: (room_y as f32 + 8.0) * tile_size,
+        //spawn_x: (room_x as f32 + 8.0) * tile_size,
+        //spawn_y: (room_y as f32 + 8.0) * tile_size,
+        //health: 60,
+        //speed: 100.0,
+        //attack_cooldown: 0.0,
+        //max_health: 60,
+        //knockback_velocity: vec2(0.0, 0.0),
+        //knockback_timer: 0.0,
+        //knockback_resistance: 1.0,
+    //});
 
     let spawn_x = player_x;
     let spawn_y = player_y;
@@ -881,6 +918,7 @@ struct RoomTemplate {
     shape: RoomShape,
     doors: Vec<DoorDirection>,
     obstacles: Vec<Obstacle>,
+    spawn_points: Vec<SpawnPoint>,
 }
 
 struct Enemy {
@@ -909,6 +947,38 @@ struct Obstacle {
     width: usize,
     height: usize,
     obstacle_type: ObstacleType,
+}
+
+struct SpawnPoint {
+    x: usize,
+    y: usize,
+}
+
+fn spawn_enemies(
+    enemies: &mut Vec<Enemy>,
+    spawn_points: &[SpawnPoint],
+    room_x: usize,
+    room_y: usize,
+    tile_size: f32,
+) {
+    for spawn_point in spawn_points {
+        let x = (room_x + spawn_point.x) as f32 * tile_size;
+        let y = (room_y + spawn_point.y) as f32 * tile_size;
+
+        enemies.push(Enemy {
+            x,
+            y,
+            spawn_x: x,
+            spawn_y: y,
+            health: 30,
+            max_health: 30,
+            speed: 100.0,
+            attack_cooldown: 0.0,
+            knockback_velocity: vec2(0.0, 0.0),
+            knockback_timer: 0.0,
+            knockback_resistance: 1.0,
+        });
+    }
 }
 
 fn generate_room(
