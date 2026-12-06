@@ -1023,6 +1023,37 @@ async fn main() {
             WHITE,
         );
 
+        if !encounter_complete {
+            draw_text(
+                &format!(
+                    "Wave {} / {}",
+                    current_wave + 1,
+                    selected_room.waves.len()
+                ),
+                20.0,
+                80.0,
+                25.0,
+                WHITE,
+            );
+        } else {
+            draw_text(
+                "ROOM CLEARED!",
+                20.0,
+                80.0,
+                25.0,
+                GREEN,
+            );
+        }
+
+        draw_text(
+            &format!("Enemies Remaining: {}",
+            enemies.len()),
+            20.0,
+            110.0,
+            20.0,
+            WHITE,
+        );
+
         if game_over {
             draw_text(
                 "RUN OVER",
