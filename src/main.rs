@@ -1,6 +1,8 @@
+use macroquad::math::EulerRot::XZY;
 use macroquad::prelude::*;
 use std::env;
 use std::path::PathBuf;
+use std::thread::current;
 
 // This is a helper function that fixes the path for relative paths
 fn resolve_path(relative_path: &str) -> PathBuf {
@@ -39,6 +41,9 @@ async fn main() {
     let mut was_on_pit = false;
     let mut can_take_pit_damage = true;
     let mut enemies:Vec<Enemy> = Vec::new();
+    let mut current_wave = 0;
+    let mut wave_started = false;
+    let mut encounter_complete = false;
     let player_damage = 20;
     let player_attack_range = 150.0;
     let mut player_attack_cooldown = 0.0;
@@ -452,27 +457,6 @@ async fn main() {
 
     ]);
 
-        //RoomTemplate {
-            //width: 10,
-            //height: 10,
-            //shape: RoomShape::Square,
-            //doors: vec![DoorDirection::East, DoorDirection::West],
-        //},
-        //RoomTemplate {
-            //width: 16,
-            //height: 10,
-            //shape: RoomShape::Rectangle,
-            //doors: vec![DoorDirection::North, DoorDirection::South, DoorDirection::East],
-        //},
-        //RoomTemplate {
-            //width: 12,
-            //height: 12,
-            //shape: RoomShape::Circular,
-            //doors: vec![DoorDirection::North, DoorDirection::South, DoorDirection::East, DoorDirection::West],
-        //},
-        //RoomTemplate {
-
-        //}
 
     let room_index = rand::gen_range(0, combat_rooms.len());
     let selected_room = &combat_rooms[room_index];
@@ -576,13 +560,13 @@ async fn main() {
     player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
     player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
 
-    spawn_enemies(
-        &mut enemies,
-        &selected_room.spawn_points,
-        room_x,
-        room_y,
-        tile_size,
-    );
+    //spawn_enemies(
+        //&mut enemies,
+        //&selected_room.spawn_points,
+        //room_x,
+        //room_y,
+        //tile_size,
+    //);
 
     //enemies.push(Enemy {
         //x: (room_x as f32 + 3.0) * tile_size,
@@ -825,6 +809,33 @@ async fn main() {
             enemies.retain(|enemy|enemy.health > 0);
         }
 
+        if !wave_started && ! encounter_complete {
+            if let Some(wave) = selected_room.waves.get(current_wave) {
+                spawn_wave(
+                    &mut enemies,
+                    wave,
+
+                    &selected_room.spawn_points,
+                    room_x,
+                    room_y,
+                    tile_size,
+                );
+
+                wave_started = true;
+            } else {
+                encounter_complete = true;
+            }
+        }
+
+        if wave_started && enemies.is_empty() {
+            current_wave += 1;
+            wave_started = false;
+
+            if current_wave >= selected_room.waves.len() {
+                encounter_complete = true;
+            }
+        }
+
         let enemy_positions: Vec<Vec2> = enemies
         .iter()
         .map(|enemy| vec2(enemy.x, enemy.y))
@@ -1034,12 +1045,11 @@ async fn main() {
                 player_x = spawn_x;
                 player_y = spawn_y;
                 was_on_pit = false;
-                for enemy in &mut enemies {
-                    enemy.x = enemy.spawn_x;
-                    enemy.y = enemy.spawn_y;
-                    enemy.health = enemy.max_health;
-                    enemy.attack_cooldown = 0.0;
-                }
+                enemies.clear();
+
+                current_wave = 0;
+                wave_started = false;
+                encounter_complete = false;
                 game_over = false;
             }
         }
@@ -1072,7 +1082,7 @@ struct RoomTemplate {
     doors: Vec<DoorDirection>,
     obstacles: Vec<Obstacle>,
     spawn_points: Vec<SpawnPoint>,
-    waves: Vec<EnemyWaves>,
+    waves: Vec<EnemyWave>,
 }
 
 struct Enemy {
@@ -1101,7 +1111,8 @@ enum EnemyType {
     Skeleton,
     Kobold,
     Wolf,
-    Gremlin
+    Gremlin,
+    Zombie,
 }
 
 struct WaveSpawn {
@@ -1125,6 +1136,18 @@ struct Obstacle {
 struct SpawnPoint {
     x: usize,
     y: usize,
+}
+
+fn get_enemy_stats(enemy_type: &EnemyType) -> (i32, f32, f32) {
+    match enemy_type {
+        EnemyType::Goblin => (30, 100.0, 1.0),
+        EnemyType::Orc => (60, 70.0, 1.5),
+        EnemyType::Skeleton => (40, 90.0, 1.0),
+        EnemyType::Kobold => (20, 120.0, 0.8),
+        EnemyType::Zombie => (70, 50.0, 2.0),
+        EnemyType::Wolf => (35, 150.0, 0.8),
+        EnemyType::Gremlin => (25, 130.0, 0.8),
+    }
 }
 
 fn spawn_enemies(
@@ -1151,6 +1174,46 @@ fn spawn_enemies(
             knockback_timer: 0.0,
             knockback_resistance: 1.0,
         });
+    }
+}
+
+fn spawn_wave(
+    enemies: &mut Vec<Enemy>,
+    wave: &EnemyWave,
+    room_spawn_points: &[SpawnPoint],
+    room_x: usize,
+    room_y: usize,
+    tile_size: f32,
+) {
+    for spawn in &wave.spawns {
+        let (health, speed, knockback_resistance) = get_enemy_stats(&spawn.enemy_type);
+
+        if spawn.spawn_points.is_empty() {
+            continue;
+        }
+
+        for i in 0..spawn.amount {
+            let point_index = spawn.spawn_points[i % spawn.spawn_points.len()];
+
+            if let Some(point) = room_spawn_points.get(point_index) {
+                let x = (room_x + point.x) as f32 * tile_size;
+                let y = (room_y + point.y) as f32 * tile_size;
+
+                enemies.push(Enemy {
+                    x,
+                    y,
+                    spawn_x: x,
+                    spawn_y: y,
+                    health,
+                    max_health: health,
+                    speed,
+                    attack_cooldown: 0.0,
+                    knockback_velocity: vec2(0.0, 0.0),
+                    knockback_timer: 0.0,
+                    knockback_resistance,
+                });
+            }
+        }
     }
 }
 
