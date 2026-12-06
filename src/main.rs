@@ -141,7 +141,52 @@ async fn main() {
                 SpawnPoint { x: 34, y: 24 },
                 SpawnPoint { x: 20, y: 5 },
                 SpawnPoint { x: 20, y: 24 },
-            ]
+            ],
+
+            waves: vec![
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type: 
+                            EnemyType::Goblin,
+                            amount: 3,
+                            spawn_points: vec![0, 2, 4],
+                        },
+                    ],
+                },
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Goblin,
+                            amount: 2,
+                            spawn_points: vec![5],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Orc,
+                            amount: 1,
+                            spawn_points: vec![0, 5],
+                        },
+                    ],
+                },
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Orc,
+                            amount: 2,
+                            spawn_points:vec![0, 5],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Skeleton,
+                            amount: 2,
+                            spawn_points: vec![2, 4],
+                        },
+                    ],
+                },
+            ],
         },
 
         RoomTemplate {
@@ -217,7 +262,57 @@ async fn main() {
                 SpawnPoint { x: 24, y: 34 },
                 SpawnPoint { x: 15, y: 34 },
                 SpawnPoint { x: 15, y: 29 },
-            ]
+            ],
+
+            waves: vec![
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Skeleton,
+                            amount: 2,
+                            spawn_points: vec![0, 1],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Kobold,
+                            amount: 2,
+                            spawn_points: vec![2, 3],
+                        },
+                    ],
+                },
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type: EnemyType::Orc,
+                            amount: 2,
+                            spawn_points:vec![4, 5,],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Goblin,
+                            amount: 2,
+                            spawn_points: vec![4, 5],
+                        },
+                    ],
+                },
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Orc,
+                            amount: 2,
+                            spawn_points: vec![1, 4],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Skeleton,
+                            amount: 2,
+                            spawn_points: vec![2, 5],
+                        },
+                    ],
+                },
+            ],
         },
 
         RoomTemplate {
@@ -296,7 +391,65 @@ async fn main() {
                 SpawnPoint { x: 14, y: 23 },
                 SpawnPoint { x: 24, y: 23 },
             ],
+
+            waves: vec![
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn{
+                            enemy_type:
+                            EnemyType::Kobold,
+                            amount: 3,
+                            spawn_points: vec![0, 1, 4],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Skeleton,
+                            amount: 2,
+                            spawn_points: vec![2, 3],
+                        },
+                    ],
+                },
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Wolf,
+                            amount: 2,
+                            spawn_points: vec![4, 5],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Orc,
+                            amount: 2,
+                            spawn_points: vec![4, 5],
+                        },
+                    ],
+                },
+                EnemyWave {
+                    spawns: vec![
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Orc,
+                            amount: 2,
+                            spawn_points: vec![0, 7],
+                        },
+                        WaveSpawn{
+                            enemy_type:
+                            EnemyType::Wolf,
+                            amount: 2,
+                            spawn_points: vec![1, 6],
+                        },
+                        WaveSpawn {
+                            enemy_type:
+                            EnemyType::Skeleton,
+                            amount: 2,
+                            spawn_points: vec![2, 5],
+                        },
+                    ],
+                },
+            ],
         },
+
     ]);
 
         //RoomTemplate {
@@ -919,6 +1072,7 @@ struct RoomTemplate {
     doors: Vec<DoorDirection>,
     obstacles: Vec<Obstacle>,
     spawn_points: Vec<SpawnPoint>,
+    waves: Vec<EnemyWaves>,
 }
 
 struct Enemy {
@@ -939,6 +1093,25 @@ enum ObstacleType {
     Pillar,
     Barrier,
     Pit,
+}
+
+enum EnemyType {
+    Goblin,
+    Orc,
+    Skeleton,
+    Kobold,
+    Wolf,
+    Gremlin
+}
+
+struct WaveSpawn {
+    enemy_type: EnemyType,
+    amount: usize,
+    spawn_points: Vec<usize>,
+}
+
+struct EnemyWave {
+    spawns: Vec<WaveSpawn>,
 }
 
 struct Obstacle {
