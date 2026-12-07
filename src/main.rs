@@ -50,6 +50,8 @@ async fn main() {
     let mut knockback_velocity = vec2(0.0, 0.0);
     let knockback_strength = 700.0;
     let mut knockback_timer = 0.0;
+    let mut invincibility_timer = 0.0;
+    let mut selected_destination: Option<RoomType> = None;
 
 
 
@@ -59,10 +61,22 @@ async fn main() {
             height: 30,
             shape: RoomShape::Rectangle,
             doors: vec![
-                DoorDirection::North, 
-                DoorDirection::South, 
-                DoorDirection::East, 
-                DoorDirection::West
+                Door {
+                    direction: DoorDirection::North, 
+                    room_type: RoomType::Treasure,
+                },
+                Door {
+                    direction: DoorDirection::South, 
+                    room_type: RoomType::Rest,
+                },
+                Door {
+                    direction: DoorDirection::East,
+                    room_type: RoomType::Combat,
+                },
+                Door {
+                    direction: DoorDirection::West,
+                    room_type: RoomType::Combat,
+                },   
             ],
             
             obstacles: vec![
@@ -199,10 +213,22 @@ async fn main() {
             height: 40,
             shape: RoomShape::Rectangle,
             doors: vec![
-                DoorDirection::North,
-                DoorDirection::South,
-                DoorDirection::East,
-                DoorDirection::West,
+                Door {
+                    direction: DoorDirection::North, 
+                    room_type: RoomType::Treasure,
+                },
+                Door {
+                    direction: DoorDirection::South, 
+                    room_type: RoomType::Rest,
+                },
+                Door {
+                    direction: DoorDirection::East,
+                    room_type: RoomType::Combat,
+                },
+                Door {
+                    direction: DoorDirection::West,
+                    room_type: RoomType::Combat,
+                },   
             ],
             obstacles: vec![
                 // Upper pillars
@@ -325,10 +351,22 @@ async fn main() {
             height: 30,
             shape: RoomShape::Rectangle,
             doors: vec![
-                DoorDirection::North,
-                DoorDirection::South,
-                DoorDirection::East,
-                DoorDirection::West,
+                Door {
+                    direction: DoorDirection::North, 
+                    room_type: RoomType::Treasure,
+                },
+                Door {
+                    direction: DoorDirection::South, 
+                    room_type: RoomType::Rest,
+                },
+                Door {
+                    direction: DoorDirection::East,
+                    room_type: RoomType::Combat,
+                },
+                Door {
+                    direction: DoorDirection::West,
+                    room_type: RoomType::Combat,
+                },   
             ],
             obstacles: vec![
                 // Upper pits
@@ -458,16 +496,16 @@ async fn main() {
     ]);
 
 
-    let room_index = rand::gen_range(0, combat_rooms.len());
-    let selected_room = &combat_rooms[room_index];
-    let room_width = selected_room.width;
-    let room_height = selected_room.height;
-    let room_x = (dungeon_width - room_width) / 2;
-    let room_y = (dungeon_height - room_height) / 2;
+    let mut room_index = rand::gen_range(0, combat_rooms.len());
+    let mut selected_room = &combat_rooms[room_index].clone();
+    let mut room_width = selected_room.width;
+    let mut room_height = selected_room.height;
+    let mut room_x = (dungeon_width - room_width) / 2;
+    let mut room_y = (dungeon_height - room_height) / 2;
     //let room_x = rand::gen_range(0,dungeon_width - room_width + 1);
     //let room_y = rand::gen_range(0,dungeon_height - room_height + 1);
 
-    generate_room(
+    let door_positions = generate_room(
         &mut dungeon, 
         room_x, 
         room_y, 
@@ -601,6 +639,8 @@ async fn main() {
 
     loop {
 
+        invincibility_timer = (invincibility_timer - get_frame_time()).max(0.0);
+
         if damage_cooldown > 0.0 {
             damage_cooldown -= get_frame_time();
 
@@ -678,7 +718,25 @@ async fn main() {
                 player_y = next_y;
             }
         }
-    }
+
+        if encounter_complete {
+            for door in &door_positions {
+                let door_x = door.x as f32 * tile_size + tile_size / 2.0;
+                let door_y = door.y as f32 * tile_size + tile_size / 2.0;
+
+                let player_center_x = player_x + 64.0;
+                let player_center_y = player_y + 64.0;
+
+                let distance = vec2(
+                    door_x - player_center_x,
+                    door_y - player_center_y,
+                ).length();
+
+                if distance < 70.0 {
+                    selected_destination = Some(door.room_type.clone());
+                }
+            }
+        }
 
         let on_pit = check_pit_collison(
             &dungeon,
@@ -765,8 +823,26 @@ async fn main() {
             }
         }
 
+        for door in  &door_positions {
+            let door_color = get_room_color(&door.room_type);
+
+            draw_rectangle(
+                door.x as f32 * tile_size,
+                door.y as f32 * tile_size,
+                tile_size,
+                tile_size,
+                door_color,
+            );
+        }
+
         //draw_text("Can Speedy Peedy deal a bagiggle wiggle do giggles in spiggle spoo giggles?", 20.0, 20.0, 30.0, WHITE);
         
+        let player_color = if invincibility_timer > 0.0
+        && (get_time() * 12.0) as i32 % 2 == 0 {
+            RED
+        } else {
+            WHITE
+        };
         draw_texture_ex(
             &player_texture,
             player_x,
@@ -774,7 +850,7 @@ async fn main() {
             if damage_cooldown > 0.0 && (damage_cooldown * 10.0) as i32 % 2 == 0 {
                 RED
             } else {
-                WHITE
+                player_color
             },
             DrawTextureParams {
                 dest_size: Some(vec2(128.0, 128.0)),
@@ -858,8 +934,9 @@ async fn main() {
 
                 let distance = distance_to_player.length();
 
-                if distance <= 120.0 && enemy.attack_cooldown <= 0.0 {
+                if distance <= 120.0 && enemy.attack_cooldown <= 0.0 && invincibility_timer <= 0.0 {
                     player_health = (player_health - 10).max(0);
+                    invincibility_timer = 1.0;
                     enemy.attack_cooldown = 1.5;
 
                     let knockback_direction = vec2(
@@ -928,7 +1005,7 @@ async fn main() {
                 let next_y = enemy.y + movement.y;
 
                 if !check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
-                    enemy.y = next_y
+                    enemy.y = next_y;
                 }
             }
         }
@@ -1084,6 +1161,7 @@ async fn main() {
                 game_over = false;
             }
         }
+    }
 
 
 
@@ -1092,6 +1170,7 @@ async fn main() {
     }
 }
 
+#[derive(Clone)]
 enum RoomShape {
     Rectangle,
     Square,
@@ -1099,6 +1178,7 @@ enum RoomShape {
     Irregular,
 }
 
+#[derive(Clone)]
 enum DoorDirection {
     North,
     South,
@@ -1106,11 +1186,33 @@ enum DoorDirection {
     West,
 }
 
+#[derive(Clone)]
+enum RoomType {
+    Combat,
+    Treasure,
+    Rest,
+    Boss,
+}
+
+#[derive(Clone)]
+struct Door {
+    direction: DoorDirection,
+    room_type: RoomType,
+}
+
+#[derive(Clone)]
+struct DoorPosition {
+    x: usize,
+    y: usize,
+    room_type: RoomType,
+}
+
+#[derive(Clone)]
 struct RoomTemplate {
     width: usize,
     height: usize,
     shape: RoomShape,
-    doors: Vec<DoorDirection>,
+    doors: Vec<Door>,
     obstacles: Vec<Obstacle>,
     spawn_points: Vec<SpawnPoint>,
     waves: Vec<EnemyWave>,
@@ -1130,12 +1232,14 @@ struct Enemy {
     knockback_resistance: f32,
 }
 
+#[derive(Clone)]
 enum ObstacleType {
     Pillar,
     Barrier,
     Pit,
 }
 
+#[derive(Clone)]
 enum EnemyType {
     Goblin,
     Orc,
@@ -1146,16 +1250,19 @@ enum EnemyType {
     Zombie,
 }
 
+#[derive(Clone)]
 struct WaveSpawn {
     enemy_type: EnemyType,
     amount: usize,
     spawn_points: Vec<usize>,
 }
 
+#[derive(Clone)]
 struct EnemyWave {
     spawns: Vec<WaveSpawn>,
 }
 
+#[derive(Clone)]
 struct Obstacle {
     x: usize,
     y: usize,
@@ -1164,10 +1271,21 @@ struct Obstacle {
     obstacle_type: ObstacleType,
 }
 
+#[derive(Clone)]
 struct SpawnPoint {
     x: usize,
     y: usize,
 }
+
+fn get_room_color(room_type: &RoomType) -> Color {
+    match room_type {
+        RoomType::Combat => RED,
+        RoomType::Treasure => GOLD,
+        RoomType::Rest => GREEN,
+        RoomType::Boss => BLUE,
+    }
+}
+
 
 fn get_enemy_stats(enemy_type: &EnemyType) -> (i32, f32, f32) {
     match enemy_type {
@@ -1255,8 +1373,8 @@ fn generate_room(
     room_width: usize,
     room_height: usize,
     room_shape: &RoomShape,
-    room_doors: &[DoorDirection],
-) {
+    room_doors: &[Door],
+) -> Vec<DoorPosition> {
 
 
 let (room_width, room_height) = match room_shape {
@@ -1304,10 +1422,19 @@ for y in start_y..start_y + room_height {
         //start_y + room_height - 1
     //};
 
-    for door in room_doors{
-        match door {
+    let mut door_positions: Vec<DoorPosition> = Vec::new();
+
+    for door in room_doors {
+        match &door.direction {
             DoorDirection::North => {
+                door_positions.push(DoorPosition {
+                    x: start_x + room_width / 2,
+                    y: start_y,
+                    room_type: door.room_type.clone(),
+                });
                 dungeon[start_y][start_x + room_width / 2] = 1;
+                dungeon[start_y][start_x + room_width / 2 - 1] = 1;
+                dungeon[start_y][start_x + room_width / 2 + 1] = 1;
             }
             DoorDirection::South => {
                 let door_y = if matches! (room_shape, RoomShape::Circular) {
@@ -1315,17 +1442,42 @@ for y in start_y..start_y + room_height {
                 } else {
                     start_y + room_height - 1
                 };
+                
+                door_positions.push(DoorPosition {
+                    x: start_x + room_width / 2,
+                    y: door_y,
+                    room_type: door.room_type.clone(),
+                });
 
                 dungeon[door_y][start_x + room_width / 2] = 1;
+                dungeon[door_y][start_x + room_width / 2 - 1] = 1;
+                dungeon[door_y][start_x + room_width / 2 + 1] = 1;
             }
+
+                
             DoorDirection::East =>{
-                dungeon[start_y + room_height / 2][start_x + room_width -1] = 1;
+                door_positions.push(DoorPosition {
+                    x: start_x + room_width - 1,
+                    y: start_y + room_height / 2,
+                    room_type: door.room_type.clone(),
+                });
+                dungeon[start_y + room_height / 2][start_x + room_width - 1] = 1;
+                dungeon[start_y + room_height / 2 - 1][start_x + room_width - 1] = 1;
+                dungeon[start_y + room_height / 2 + 1][start_x + room_width - 1] = 1;
             }
             DoorDirection::West => {
+                door_positions.push(DoorPosition {
+                    x: start_x,
+                    y: start_y + room_height / 2,
+                    room_type: door.room_type.clone(),
+                });
                 dungeon[start_y + room_height / 2][start_x] = 1;
+                dungeon[start_y + room_height / 2 - 1][start_x] = 1;
+                dungeon[start_y + room_height / 2 + 1][start_x] = 1;
             }
-        }
+        } 
     }
+    door_positions
 
     //for &door_direction in room_doors {
 
@@ -1356,8 +1508,3 @@ fn generate_obstacles(
         }
     }
 }
-
-
-// When I add pit obstacles that damage the player upon falling into them, I can use just the lower pixels of the character.
-//676767676767676767676767676767
-// I'm doing a lot of planning right now for the game.
