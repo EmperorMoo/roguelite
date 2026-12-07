@@ -52,6 +52,7 @@ async fn main() {
     let mut knockback_timer = 0.0;
     let mut invincibility_timer = 0.0;
     let mut selected_destination: Option<RoomType> = None;
+    let mut room_transition = false;
 
 
 
@@ -497,7 +498,10 @@ async fn main() {
 
 
     let mut room_index = rand::gen_range(0, combat_rooms.len());
-    let mut selected_room = &combat_rooms[room_index].clone();
+    let mut selected_room = combat_rooms[room_index].clone();
+    if let Some(destination) = &selected_destination {
+        selected_room = select_room(destination, &combat_rooms);
+    }
     let mut room_width = selected_room.width;
     let mut room_height = selected_room.height;
     let mut room_x = (dungeon_width - room_width) / 2;
@@ -505,7 +509,7 @@ async fn main() {
     //let room_x = rand::gen_range(0,dungeon_width - room_width + 1);
     //let room_y = rand::gen_range(0,dungeon_height - room_height + 1);
 
-    let door_positions = generate_room(
+    let mut door_positions = generate_room(
         &mut dungeon, 
         room_x, 
         room_y, 
@@ -734,8 +738,53 @@ async fn main() {
 
                 if distance < 70.0 {
                     selected_destination = Some(door.room_type.clone());
+                    room_transition = true;
+                    println!("Door selected");
                 }
             }
+        }
+
+        if room_transition {
+            if let Some(destination) = selected_destination.take() {
+                selected_room = select_room(&destination, &combat_rooms);
+
+                room_width = selected_room.width;
+                room_height = selected_room.height;
+
+                room_x = (dungeon_width - room_width) / 2;
+                room_y = (dungeon_height - room_height) / 2;
+
+                dungeon = vec![vec![0; dungeon_width]; dungeon_height];
+
+                door_positions = generate_room(
+                    &mut dungeon,
+                    room_x,
+                    room_y,
+                    room_width,
+                    room_height,
+                    &selected_room.shape,
+                    &selected_room.doors,
+                );
+                generate_obstacles(
+                    &mut dungeon, 
+                    room_x, 
+                    room_y,
+                    &selected_room.obstacles,
+                );
+
+                enemies.clear();
+
+                current_wave = 0;
+                wave_started = false;
+                encounter_complete = false;
+
+                room_transition = false;
+
+                player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
+                player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
+            }
+
+            room_transition = false;
         }
 
         let on_pit = check_pit_collison(
@@ -1163,7 +1212,13 @@ async fn main() {
         }
     }
 
-
+        draw_text(
+            &format!("Room: {}", room_index),
+            20.0,
+            80.0,
+            30.0,
+            WHITE,
+        );
 
         next_frame().await;
 
@@ -1277,6 +1332,34 @@ struct SpawnPoint {
     y: usize,
 }
 
+fn select_room(
+    room_type: &RoomType,
+    combat_rooms: &[RoomTemplate]
+) -> RoomTemplate {
+    match room_type {
+        RoomType::Combat => {
+            let index = rand::gen_range(0, combat_rooms.len());
+
+
+            combat_rooms[index].clone()
+        }
+        RoomType::Treasure => {
+            let index = rand::gen_range(0, combat_rooms.len());
+
+            combat_rooms[index].clone()
+        }
+        RoomType::Rest => {
+            let index = rand::gen_range(0, combat_rooms.len());
+
+            combat_rooms[index].clone()
+        }
+        RoomType::Boss => {
+            let index = rand::gen_range(0, combat_rooms.len());
+
+            combat_rooms[index].clone()
+        }
+    }
+}
 fn get_room_color(room_type: &RoomType) -> Color {
     match room_type {
         RoomType::Combat => RED,
