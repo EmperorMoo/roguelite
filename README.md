@@ -5,6 +5,7 @@ Space bar and left click can both be used to attack the enemies.
 Sorry the attacks are very basic and inivisible for now.
 I can only do so much art per week.
 Hopefully more controls will be added fairly soon.
+Once defeating the last wave of enemies, go through a door and it will bring you to a new room.
 Using macroquad for the game engine.
 Coding in Rust.
 I'm still very new to coding so sorry if everything is a mess.
