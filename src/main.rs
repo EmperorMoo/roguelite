@@ -499,6 +499,7 @@ async fn main() {
 
     let mut room_index = rand::gen_range(0, combat_rooms.len());
     let mut selected_room = combat_rooms[room_index].clone();
+    let mut current_room_number = 1;
     if let Some(destination) = &selected_destination {
         selected_room = select_room(destination, &combat_rooms);
     }
@@ -638,8 +639,8 @@ async fn main() {
         //knockback_resistance: 1.0,
     //});
 
-    let spawn_x = player_x;
-    let spawn_y = player_y;
+    let mut spawn_x = player_x;
+    let mut spawn_y = player_y;
 
     loop {
 
@@ -653,6 +654,10 @@ async fn main() {
             }
         }
         clear_background(BLACK);
+
+        if game_over {
+            set_default_camera();
+        }
 
         if player_attack_cooldown > 0.0 {
             player_attack_cooldown -= get_frame_time();
@@ -746,6 +751,8 @@ async fn main() {
 
         if room_transition {
             if let Some(destination) = selected_destination.take() {
+                current_room_number += 1;
+                
                 selected_room = select_room(&destination, &combat_rooms);
 
                 room_width = selected_room.width;
@@ -782,6 +789,9 @@ async fn main() {
 
                 player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
                 player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
+
+                spawn_x = player_x;
+                spawn_y = player_y;
             }
 
             room_transition = false;
@@ -939,7 +949,7 @@ async fn main() {
                 spawn_wave(
                     &mut enemies,
                     wave,
-
+                    &dungeon,
                     &selected_room.spawn_points,
                     room_x,
                     room_y,
@@ -1116,7 +1126,7 @@ async fn main() {
                 RED,
             );
         }
-
+    }
         set_default_camera();
 
         // Health bar background
@@ -1144,8 +1154,8 @@ async fn main() {
             &format!("Health: {}",
         player_health),
             20.0,
-            40.0,
-            30.0,
+            68.0,
+            22.0,
             WHITE,
         );
 
@@ -1153,20 +1163,20 @@ async fn main() {
             draw_text(
                 &format!(
                     "Wave {} / {}",
-                    current_wave + 1,
+                    current_wave,
                     selected_room.waves.len()
                 ),
                 20.0,
-                80.0,
-                25.0,
+                128.0,
+                22.0,
                 WHITE,
             );
         } else {
             draw_text(
                 "ROOM CLEARED!",
                 20.0,
-                80.0,
-                25.0,
+                128.0,
+                22.0,
                 GREEN,
             );
         }
@@ -1175,8 +1185,8 @@ async fn main() {
             &format!("Enemies Remaining: {}",
             enemies.len()),
             20.0,
-            110.0,
-            20.0,
+            158.0,
+            22.0,
             WHITE,
         );
 
@@ -1208,15 +1218,15 @@ async fn main() {
                 wave_started = false;
                 encounter_complete = false;
                 game_over = false;
+                println!("Restarting game!");
             }
         }
-    }
 
         draw_text(
-            &format!("Room: {}", room_index),
+            &format!("Room: {}", current_room_number),
             20.0,
-            80.0,
-            30.0,
+            98.0,
+            22.0,
             WHITE,
         );
 
@@ -1412,6 +1422,7 @@ fn spawn_enemies(
 fn spawn_wave(
     enemies: &mut Vec<Enemy>,
     wave: &EnemyWave,
+    dungeon: &[Vec<i32>],
     room_spawn_points: &[SpawnPoint],
     room_x: usize,
     room_y: usize,
@@ -1430,6 +1441,12 @@ fn spawn_wave(
             if let Some(point) = room_spawn_points.get(point_index) {
                 let x = (room_x + point.x) as f32 * tile_size;
                 let y = (room_y + point.y) as f32 * tile_size;
+                let tile_x = room_x + point.x;
+                let tile_y = room_y + point.y;
+
+                if dungeon[tile_y][tile_x] != 1 {
+                    continue;
+                }
 
                 enemies.push(Enemy {
                     x,
