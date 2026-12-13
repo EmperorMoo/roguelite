@@ -4,6 +4,8 @@ use std::env;
 use std::path::PathBuf;
 use std::thread::current;
 
+mod collision;
+
 // This is a helper function that fixes the path for relative paths
 fn resolve_path(relative_path: &str) -> PathBuf {
     if let Ok(exe_path) = env::current_exe() {
@@ -527,79 +529,6 @@ async fn main() {
         &selected_room.obstacles,
     );
 
-    fn is_solid_tile(
-        dungeon: &Vec<Vec<i32>>,
-        tile_x: usize,
-        tile_y: usize,
-    ) -> bool {
-        dungeon[tile_y][tile_x] == 2 || 
-        dungeon[tile_y][tile_x] == 3 ||
-        dungeon[tile_y][tile_x] == 4
-    }
-
-    fn is_pit_tile(
-        dungeon: &Vec<Vec<i32>>,
-        tile_x: usize,
-        tile_y: usize,
-    ) -> bool {
-        dungeon[tile_y][tile_x] == 5
-    }
-
-    fn check_pit_collison(
-        dungeon: &Vec<Vec<i32>>,
-        player_x: f32,
-        player_y: f32,
-        tile_size: f32,
-    ) -> bool {
-        let foot_y = player_y + 120.0;
-
-        let start_x = (player_x / tile_size) as usize;
-        let end_x = ((player_x + 127.0) / tile_size) as usize;
-
-        let tile_y = (foot_y / tile_size) as usize;
-
-        for tile_x in start_x..=end_x {
-
-            if tile_y < dungeon.len() 
-            && tile_x < dungeon[0].len()
-            && is_pit_tile(dungeon, tile_x, tile_y)
-            {
-                return true;
-            }
-        }
-        false
-    }
-
-    fn check_collision(
-        dungeon: &Vec<Vec<i32>>,
-        player_x: f32,
-        player_y: f32,
-        player_size: f32,
-        tile_size: f32,
-    ) -> bool {
-        let corners = [
-            (player_x, player_y),
-            (player_x + player_size, player_y),
-            (player_x, player_y + player_size),
-            (player_x +player_size, player_y + player_size),
-        ];
-
-        for (x, y) in corners {
-            let tile_x = (x / tile_size) as usize;
-            let tile_y = (y / tile_size) as usize;
-
-            if tile_y >= dungeon.len() || tile_x >= dungeon[0].len() {
-                return true;
-            }
-
-            if is_solid_tile(dungeon, tile_x, tile_y) {
-                return true;
-            }
-        }
-
-        false
-    }
-
     player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
     player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
 
@@ -699,14 +628,14 @@ async fn main() {
 
         let next_x = player_x + movement.x;
 
-        if !check_collision(&dungeon, next_x, player_y, 128.0, tile_size) {
+        if !collision::check_collision(&dungeon, next_x, player_y, 128.0, tile_size) {
             player_x = next_x;
         }
     
 
         let next_y = player_y + movement.y;
 
-        if !check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
+        if !collision::check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
             player_y = next_y;
         }
 
@@ -717,13 +646,13 @@ async fn main() {
 
             let next_x = player_x + knockback_movement.x;
 
-            if !check_collision(&dungeon, next_x, player_y, 128.0, tile_size) {
+            if !collision::check_collision(&dungeon, next_x, player_y, 128.0, tile_size) {
                 player_x = next_x;
             }
 
             let next_y = player_y + knockback_movement.y;
 
-            if !check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
+            if !collision::check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
                 player_y = next_y;
             }
         }
@@ -752,7 +681,7 @@ async fn main() {
         if room_transition {
             if let Some(destination) = selected_destination.take() {
                 current_room_number += 1;
-                
+
                 selected_room = select_room(&destination, &combat_rooms);
 
                 room_width = selected_room.width;
@@ -797,7 +726,7 @@ async fn main() {
             room_transition = false;
         }
 
-        let on_pit = check_pit_collison(
+        let on_pit = collision::check_pit_collision(
             &dungeon,
             player_x,
             player_y,
@@ -1044,26 +973,26 @@ async fn main() {
 
                     let next_x = enemy.x + knockback_movement.x;
 
-                    if !check_collision(&dungeon, next_x, enemy.y, 63.0, tile_size) {
+                    if !collision::check_collision(&dungeon, next_x, enemy.y, 63.0, tile_size) {
                         enemy.x = next_x;
                     }
 
                     let next_y = enemy.y + knockback_movement.y;
 
-                    if !check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
+                    if !collision::check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
                         enemy.y = next_y;
                     }
                 }
 
                 let next_x = enemy.x + movement.x;
 
-                if !check_collision(&dungeon, next_x, enemy.y, 63.0, tile_size) {
+                if !collision::check_collision(&dungeon, next_x, enemy.y, 63.0, tile_size) {
                     enemy.x = next_x;
                 }
 
                 let next_y = enemy.y + movement.y;
 
-                if !check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
+                if !collision::check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
                     enemy.y = next_y;
                 }
             }
