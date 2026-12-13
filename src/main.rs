@@ -990,6 +990,14 @@ async fn main() {
 
         for enemy in &enemies {
 
+            if enemy.x + 64.0 < camera.target.x - screen_width() / 2.0
+            || enemy.x > camera.target.x + screen_width() / 2.0
+            || enemy.y + 64.0 < camera.target.y - screen_height() / 2.0
+            || enemy.y > camera.target.y + screen_height() / 2.0
+            {
+                continue;
+            }
+
             let health_percentage = enemy.health as f32 / enemy.max_health as f32;
             let health_color = if health_percentage > 0.5 {
                 let t = (health_percentage - 0.5) * 2.0;
@@ -1010,15 +1018,6 @@ async fn main() {
                     1.0,
                 )
             };
-
-
-            draw_rectangle(
-                enemy.x,
-                enemy.y - 12.0,
-                64.0 * health_percentage,
-                6.0,
-                health_color,
-            );
 
             draw_rectangle_lines(
                 enemy.x,
