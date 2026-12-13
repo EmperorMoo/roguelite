@@ -6,11 +6,17 @@ use std::thread::current;
 
 mod collision;
 mod rooms;
+mod enemies;
+mod player;
 
 use rooms::{
     Door, DoorDirection, DoorPosition, EnemyType, EnemyWave,
     generate_obstacles, generate_room, get_room_color, Obstacle, ObstacleType, RoomShape,
      RoomTemplate, RoomType, select_room, SpawnPoint, WaveSpawn,
+};
+
+use enemies::{
+    Enemy, get_enemy_stats, spawn_enemies, spawn_wave
 };
 
 // This is a helper function that fixes the path for relative paths
@@ -575,6 +581,8 @@ async fn main() {
         //knockback_resistance: 1.0,
     //});
 
+
+
     let mut spawn_x = player_x;
     let mut spawn_y = player_y;
 
@@ -609,60 +617,7 @@ async fn main() {
 
         if !game_over {
 
-        let mut move_x = 0.0;
-        let mut move_y = 0.0;
-
-        if is_key_down(KeyCode::W) || is_key_down(KeyCode::Up) {
-            move_y -= 1.0;
-        }
-
-        if is_key_down(KeyCode::S) || is_key_down(KeyCode::Down) {
-            move_y += 1.0;
-            
-        }
-
-        if is_key_down(KeyCode::A) || is_key_down(KeyCode::Left) {
-            move_x -= 1.0;
-            player_facing_left = true;
-        }
-
-        if is_key_down(KeyCode::D) || is_key_down(KeyCode::Right) {
-            move_x += 1.0;
-            player_facing_left = false;
-        }
-
-        let movement = vec2(move_x, move_y).normalize_or_zero() * player_speed * get_frame_time();
-
-        let next_x = player_x + movement.x;
-
-        if !collision::check_collision(&dungeon, next_x, player_y, 128.0, tile_size) {
-            player_x = next_x;
-        }
-    
-
-        let next_y = player_y + movement.y;
-
-        if !collision::check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
-            player_y = next_y;
-        }
-
-        if knockback_timer > 0.0 {
-            knockback_timer -= get_frame_time();
-
-            let knockback_movement = knockback_velocity * get_frame_time();
-
-            let next_x = player_x + knockback_movement.x;
-
-            if !collision::check_collision(&dungeon, next_x, player_y, 128.0, tile_size) {
-                player_x = next_x;
-            }
-
-            let next_y = player_y + knockback_movement.y;
-
-            if !collision::check_collision(&dungeon, player_x, next_y, 128.0, tile_size) {
-                player_y = next_y;
-            }
-        }
+        
 
         if encounter_complete {
             for door in &door_positions {
@@ -786,8 +741,36 @@ async fn main() {
 
         set_camera(&camera);
 
-        for y in 0..dungeon_height {
-            for x in 0..dungeon_width {
+            player::move_player(
+            &mut player_x,
+            &mut player_y,
+            player_speed,
+            &mut player_facing_left,
+            &dungeon,
+            tile_size,
+            &mut knockback_timer,
+            knockback_velocity,
+        );
+
+        let start_x = (((camera_x - half_view_width) / tile_size)
+            .floor() as i32 - 2)
+            .max(0) as usize;
+
+
+        let end_x = (((camera_x + half_view_height) / tile_size)
+            .ceil() as usize + 6)
+            .min(dungeon_width);
+
+        let start_y = (((camera_y - half_view_height) / tile_size)
+            .floor() as i32 - 2)
+            .max(0) as usize;
+
+        let end_y = (((camera_y + half_view_height) / tile_size)
+            .ceil() as usize + 6)
+            .min(dungeon_height);
+
+        for y in start_y..end_y {
+            for x in start_x..end_x {
 
                 let tile_color = match dungeon[y][x] {
                     0 => BLACK,
@@ -1168,108 +1151,6 @@ async fn main() {
 
         next_frame().await;
 
-    }
-}
-
-
-struct Enemy {
-    x: f32,
-    y: f32,
-    spawn_x: f32,
-    spawn_y: f32,
-    health: i32,
-    speed: f32,
-    attack_cooldown: f32,
-    max_health: i32,
-    knockback_velocity: Vec2,
-    knockback_timer: f32,
-    knockback_resistance: f32,
-}
-
-
-fn get_enemy_stats(enemy_type: &EnemyType) -> (i32, f32, f32) {
-    match enemy_type {
-        EnemyType::Goblin => (30, 100.0, 1.0),
-        EnemyType::Orc => (60, 70.0, 1.5),
-        EnemyType::Skeleton => (40, 90.0, 1.0),
-        EnemyType::Kobold => (20, 120.0, 0.8),
-        EnemyType::Zombie => (70, 50.0, 2.0),
-        EnemyType::Wolf => (35, 150.0, 0.8),
-        EnemyType::Gremlin => (25, 130.0, 0.8),
-    }
-}
-
-fn spawn_enemies(
-    enemies: &mut Vec<Enemy>,
-    spawn_points: &[SpawnPoint],
-    room_x: usize,
-    room_y: usize,
-    tile_size: f32,
-) {
-    for spawn_point in spawn_points {
-        let x = (room_x + spawn_point.x) as f32 * tile_size;
-        let y = (room_y + spawn_point.y) as f32 * tile_size;
-
-        enemies.push(Enemy {
-            x,
-            y,
-            spawn_x: x,
-            spawn_y: y,
-            health: 30,
-            max_health: 30,
-            speed: 100.0,
-            attack_cooldown: 0.0,
-            knockback_velocity: vec2(0.0, 0.0),
-            knockback_timer: 0.0,
-            knockback_resistance: 1.0,
-        });
-    }
-}
-
-fn spawn_wave(
-    enemies: &mut Vec<Enemy>,
-    wave: &EnemyWave,
-    dungeon: &[Vec<i32>],
-    room_spawn_points: &[SpawnPoint],
-    room_x: usize,
-    room_y: usize,
-    tile_size: f32,
-) {
-    for spawn in &wave.spawns {
-        let (health, speed, knockback_resistance) = get_enemy_stats(&spawn.enemy_type);
-
-        if spawn.spawn_points.is_empty() {
-            continue;
-        }
-
-        for i in 0..spawn.amount {
-            let point_index = spawn.spawn_points[i % spawn.spawn_points.len()];
-
-            if let Some(point) = room_spawn_points.get(point_index) {
-                let x = (room_x + point.x) as f32 * tile_size;
-                let y = (room_y + point.y) as f32 * tile_size;
-                let tile_x = room_x + point.x;
-                let tile_y = room_y + point.y;
-
-                if dungeon[tile_y][tile_x] != 1 {
-                    continue;
-                }
-
-                enemies.push(Enemy {
-                    x,
-                    y,
-                    spawn_x: x,
-                    spawn_y: y,
-                    health,
-                    max_health: health,
-                    speed,
-                    attack_cooldown: 0.0,
-                    knockback_velocity: vec2(0.0, 0.0),
-                    knockback_timer: 0.0,
-                    knockback_resistance,
-                });
-            }
-        }
     }
 }
 
