@@ -8,7 +8,7 @@ use macroquad::prelude::*;
     Irregular,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum DoorDirection {
     North,
     South,

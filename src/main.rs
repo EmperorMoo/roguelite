@@ -8,6 +8,7 @@ mod collision;
 mod rooms;
 mod enemies;
 mod player;
+mod dungeon;
 
 use rooms::{
     Door, DoorDirection, DoorPosition, EnemyType, EnemyWave,
@@ -66,7 +67,7 @@ async fn main() {
     let knockback_strength = 700.0;
     let mut knockback_timer = 0.0;
     let mut invincibility_timer = 0.0;
-    let mut selected_destination: Option<RoomType> = None;
+    let mut selected_destination: Option<(RoomType, DoorDirection)> = None;
     let mut room_transition = false;
 
 
@@ -515,7 +516,7 @@ async fn main() {
     let mut room_index = rand::gen_range(0, combat_rooms.len());
     let mut selected_room = combat_rooms[room_index].clone();
     let mut current_room_number = 1;
-    if let Some(destination) = &selected_destination {
+    if let Some((destination, _direction)) = &selected_destination {
         selected_room = select_room(destination, &combat_rooms);
     }
     let mut room_width = selected_room.width;
@@ -633,7 +634,10 @@ async fn main() {
                 ).length();
 
                 if distance < 70.0 {
-                    selected_destination = Some(door.room_type.clone());
+                    selected_destination = Some((
+                        door.room_type.clone(),
+                        door.direction.clone(),
+                    ));
                     room_transition = true;
                     println!("Door selected");
                 }
@@ -641,7 +645,7 @@ async fn main() {
         }
 
         if room_transition {
-            if let Some(destination) = selected_destination.take() {
+            if let Some((destination, _direction)) = selected_destination.take() {
                 current_room_number += 1;
 
                 selected_room = select_room(&destination, &combat_rooms);
