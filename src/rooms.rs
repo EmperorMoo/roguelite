@@ -35,6 +35,7 @@ pub struct DoorPosition {
     pub x: usize,
     pub y: usize,
     pub room_type: RoomType,
+    pub direction: DoorDirection,
 }
 
 #[derive(Clone)]
@@ -158,6 +159,7 @@ pub fn generate_room(
                         x: start_x + room_width / 2,
                         y: start_y,
                         room_type: door.room_type.clone(),
+                        direction: DoorDirection::North,
                     });
                     dungeon[start_y][start_x + room_width / 2] = 1;
                     dungeon[start_y][start_x + room_width / 2 - 1] = 1;
@@ -174,6 +176,7 @@ pub fn generate_room(
                         x: start_x + room_width / 2,
                         y: door_y,
                         room_type: door.room_type.clone(),
+                        direction: DoorDirection::South,
                     });
 
                     dungeon[door_y][start_x + room_width / 2] = 1;
@@ -187,6 +190,7 @@ pub fn generate_room(
                         x: start_x + room_width - 1,
                         y: start_y + room_height / 2,
                         room_type: door.room_type.clone(),
+                        direction: DoorDirection::East,
                     });
                     dungeon[start_y + room_height / 2][start_x + room_width - 1] = 1;
                     dungeon[start_y + room_height / 2 - 1][start_x + room_width - 1] = 1;
@@ -197,6 +201,7 @@ pub fn generate_room(
                         x: start_x,
                         y: start_y + room_height / 2,
                         room_type: door.room_type.clone(),
+                        direction: DoorDirection::West,
                     });
                     dungeon[start_y + room_height / 2][start_x] = 1;
                     dungeon[start_y + room_height / 2 - 1][start_x] = 1;
@@ -230,7 +235,7 @@ pub fn generate_obstacles(
                     ObstacleType::Pillar => 3,
                     ObstacleType::Barrier => 4,
                     ObstacleType::Pit => 5,
-                }
+                };
             }
         }
     }
