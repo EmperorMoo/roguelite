@@ -1,4 +1,4 @@
-$Version = "v0.4.0"
+$Version = "v0.5.0"
 $ReleaseDir = "dist\Roguelite-$Version-windows"
 $ZipPath = "dist\Roguelite-$Version-windows.zip"
 
