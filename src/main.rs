@@ -599,6 +599,8 @@ async fn main() {
 
     loop {
 
+        room_transition_cooldown = (room_transition_cooldown - get_frame_time()).max(0.0);
+
         invincibility_timer = (invincibility_timer - get_frame_time()).max(0.0);
 
         if damage_cooldown > 0.0 {
@@ -630,7 +632,7 @@ async fn main() {
 
         
 
-        if encounter_complete {
+        if encounter_complete && room_transition_cooldown <= 0.0{
             for door in &door_positions {
                 let door_x = door.x as f32 * tile_size + tile_size / 2.0;
                 let door_y = door.y as f32 * tile_size + tile_size / 2.0;
@@ -771,6 +773,7 @@ async fn main() {
 
                 spawn_x = player_x;
                 spawn_y = player_y;
+                room_transition_cooldown = 0.75;
             }
 
             room_transition = false;
