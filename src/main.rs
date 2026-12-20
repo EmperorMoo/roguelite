@@ -10,6 +10,8 @@ mod enemies;
 mod player;
 mod dungeon;
 
+use dungeon::Dungeon;
+
 use rooms::{
     Door, DoorDirection, DoorPosition, EnemyType, EnemyWave,
     generate_obstacles, generate_room, get_room_color, Obstacle, ObstacleType, RoomShape,
@@ -69,6 +71,7 @@ async fn main() {
     let mut invincibility_timer = 0.0;
     let mut selected_destination: Option<(RoomType, DoorDirection)> = None;
     let mut room_transition = false;
+    let mut room_transition_cooldown = 0.0;
 
 
 
@@ -523,8 +526,15 @@ async fn main() {
     let mut room_height = selected_room.height;
     let mut room_x = (dungeon_width - room_width) / 2;
     let mut room_y = (dungeon_height - room_height) / 2;
-    //let room_x = rand::gen_range(0,dungeon_width - room_width + 1);
-    //let room_y = rand::gen_range(0,dungeon_height - room_height + 1);
+    
+    let mut dungeon_data = Dungeon::new();
+
+    dungeon_data.set_starting_room(
+        RoomType::Combat,
+        selected_room.clone(),
+        room_x,
+        room_y,
+    );
 
     let mut door_positions = generate_room(
         &mut dungeon, 
@@ -645,16 +655,74 @@ async fn main() {
         }
 
         if room_transition {
-            if let Some((destination, _direction)) = selected_destination.take() {
+            if let Some((destination, direction)) = selected_destination.take() {
                 current_room_number += 1;
 
-                selected_room = select_room(&destination, &combat_rooms);
+                let from_room_id = dungeon_data.current_room_id;
 
+                if encounter_complete {
+                    dungeon_data.complete_encounter(from_room_id);
+                }
+
+                if let Some(room) = dungeon_data.get_room_mut(from_room_id) {
+                    room.current_wave = current_wave;
+                    room.wave_started = wave_started;
+                    room.enemies = enemies.clone();
+                }
+
+                let existing_room_id = dungeon_data.get_connected_room(
+                    from_room_id,
+                    &direction,
+                );
+
+                if let Some(room_id) = existing_room_id {
+                    // Load an existing room
+                    dungeon_data.enter_room(room_id);
+
+                    let saved_room = dungeon_data.get_room(room_id).unwrap().clone();
+
+                    selected_room = saved_room.template;
+                    room_x = saved_room.x;
+                    room_y = saved_room.y;
+                    encounter_complete = saved_room.encounter_complete;
+                    current_wave = saved_room.current_wave;
+                    wave_started = saved_room.wave_started;
+                    enemies = saved_room.enemies;
+                
+                } else {
+                    // Generate and save a new room
+                    encounter_complete = false;
+                    selected_room = select_room(&destination, &combat_rooms);
+                    enemies.clear();
+
+                    current_wave = 0;
+                    wave_started = false;
+
+                    room_width = selected_room.width;
+                    room_height = selected_room.height;
+
+                    room_x = (dungeon_width - room_width) / 2;
+                    room_y = (dungeon_height - room_height) / 2;
+
+                    let new_room_id = dungeon_data.create_room(
+                        destination.clone(),
+                        selected_room.clone(),
+                        room_x,
+                        room_y,
+                    );
+
+                    dungeon_data.connect_rooms(
+                        from_room_id,
+                        new_room_id,
+                        direction.clone(),
+                    );
+
+                    dungeon_data.enter_room(new_room_id);
+                }
+
+            
                 room_width = selected_room.width;
                 room_height = selected_room.height;
-
-                room_x = (dungeon_width - room_width) / 2;
-                room_y = (dungeon_height - room_height) / 2;
 
                 dungeon = vec![vec![0; dungeon_width]; dungeon_height];
 
@@ -667,6 +735,7 @@ async fn main() {
                     &selected_room.shape,
                     &selected_room.doors,
                 );
+
                 generate_obstacles(
                     &mut dungeon, 
                     room_x, 
@@ -674,16 +743,31 @@ async fn main() {
                     &selected_room.obstacles,
                 );
 
-                enemies.clear();
-
-                current_wave = 0;
-                wave_started = false;
-                encounter_complete = false;
-
-                room_transition = false;
-
-                player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
-                player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
+                // Position player at the entrance opposite the direction entered
+                match &direction {
+                    DoorDirection::North => {
+                        player_x = (room_x as f32 + room_width as f32 / 2.0)
+                        * tile_size - 64.0;
+                        player_y = (room_y + room_height - 1) as f32
+                        * tile_size - 64.0;
+                    }
+                    DoorDirection::South => {
+                        player_x = (room_x as f32 + room_width as f32 / 2.0)
+                        * tile_size - 64.0;
+                        player_y = room_y as f32 * tile_size - 64.0;
+                    }
+                    DoorDirection::East => {
+                        player_x = room_x as f32 * tile_size - 64.0;
+                        player_y = (room_y as f32 + room_height as f32 / 2.0)
+                        * tile_size - 64.0;
+                    }
+                    DoorDirection::West => {
+                        player_x = (room_x + room_width - 1) as f32
+                        * tile_size - 64.0;
+                        player_y = (room_y as f32 + room_height as f32 / 2.0)
+                        * tile_size - 64.0;
+                    }
+                }
 
                 spawn_x = player_x;
                 spawn_y = player_y;

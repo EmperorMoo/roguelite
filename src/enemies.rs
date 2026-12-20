@@ -1,6 +1,7 @@
 use macroquad::prelude::*;
 use crate::rooms::{EnemyType, EnemyWave, SpawnPoint};
 
+#[derive(Clone)]
 pub struct Enemy {
     pub x: f32,
     pub y: f32,

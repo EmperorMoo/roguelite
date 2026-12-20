@@ -1,5 +1,5 @@
 use crate::rooms::{DoorDirection, DoorPosition, RoomShape, RoomType, Obstacle, RoomTemplate};
-
+use crate::enemies::Enemy;
 #[derive(Clone)]
 pub struct RoomData {
     pub id: usize,
@@ -17,6 +17,9 @@ pub struct RoomData {
     // Room progress
     pub visited: bool,
     pub encounter_complete: bool,
+    pub current_wave: usize,
+    pub wave_started: bool,
+    pub enemies: Vec<Enemy>,
 }
 
 #[derive(Clone)]
@@ -71,6 +74,9 @@ impl Dungeon {
             template,
             visited: false,
             encounter_complete: false,
+            current_wave: 0,
+            wave_started: false,
+            enemies: Vec::new(),
         };
 
         self.add_room(room)
@@ -93,6 +99,9 @@ impl Dungeon {
             template,
             visited: true,
             encounter_complete: false,
+            current_wave: 0,
+            wave_started: false,
+            enemies: Vec::new(),
         };
 
         self.rooms.push(room);
