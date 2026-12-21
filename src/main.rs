@@ -55,6 +55,8 @@ async fn main() {
     let mut player_facing_left = false;
     let player_texture = load_texture(resolve_path("assets/characters/warrior/Warrior V2.png").to_str().unwrap()).await.unwrap();
     player_texture.set_filter(FilterMode::Nearest);
+    let floor_texture = load_texture("assets/environment/kingdom/dungeontile1.png").await.unwrap();
+    floor_texture.set_filter(FilterMode::Nearest);
     let tile_size: f32 = 64.0;
     let dungeon_width: usize = 100;
     let dungeon_height: usize = 100;
@@ -902,6 +904,27 @@ async fn main() {
                     tile_color,
                 );
 
+                if dungeon[y][x] == 1 {
+                    draw_texture_ex(
+                        &floor_texture,
+                        x as f32 * tile_size,
+                        y as f32 * tile_size,
+                        WHITE,
+                        DrawTextureParams {
+                            dest_size: Some(vec2(tile_size, tile_size)),
+                            ..Default::default()
+                        },
+                    );
+                } else {
+                    draw_rectangle(
+                        x as f32 * tile_size,
+                        y as f32 * tile_size,
+                        tile_size,
+                        tile_size,
+                        tile_color,
+                    );
+                }
+
                 draw_rectangle_lines(
                     x as f32 * tile_size,
                     y as f32 * tile_size,
@@ -1001,13 +1024,7 @@ async fn main() {
                 encounter_complete = true;
 
                 // Generate a test loot drop
-                let test_item = loot::LootItem::new(
-                    "Gold Coins",
-                    loot::LootType::Currency,
-                    loot::LootRarity::Common,
-                    10,
-                    "A small pile of gold coins.",
-                );
+                let test_item = loot::generate_loot();
 
                 loot_drops.push(loot::LootDrop::new(
                     test_item,

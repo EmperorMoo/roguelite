@@ -1,3 +1,5 @@
+use macroquad::prelude::*;
+
 #[derive(Clone, PartialEq)]
 pub enum LootType {
     Currency,
@@ -83,5 +85,51 @@ impl Inventory {
         } else {
             self.items.push(item);
         }
+    }
+}
+
+pub fn generate_loot() -> LootItem {
+    let roll = rand::gen_range(0, 100);
+
+    match roll {
+        0..=49 => LootItem::new(
+            "Gold Coins",
+            LootType::Currency,
+            LootRarity::Common,
+            10,
+            "A small pile of gold coins.",
+        ),
+
+        50..=74 => LootItem::new(
+            "Gold Coins",
+            LootType::Currency,
+            LootRarity::Uncommon,
+            25,
+            "A decent pile of gold coins.",
+        ),
+
+        75..=89 => LootItem::new(
+            "Gold Coins",
+            LootType::Currency,
+            LootRarity::Rare,
+            50,
+            "A valuable pile of gold coins.",
+        ),
+
+        90..=97 => LootItem::new(
+            "Gold Coins",
+            LootType::Currency,
+            LootRarity::Epic,
+            100,
+            "A large pile of gold coins.",
+        ),
+
+        _ => LootItem::new(
+            "Gold Coins",
+            LootType::Currency,
+            LootRarity::Legendary,
+            250,
+            "An enormous pile of gold coins.",
+        ),
     }
 }
