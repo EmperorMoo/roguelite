@@ -55,7 +55,7 @@ async fn main() {
     let mut player_facing_left = false;
     let player_texture = load_texture(resolve_path("assets/characters/warrior/Warrior V2.png").to_str().unwrap()).await.unwrap();
     player_texture.set_filter(FilterMode::Nearest);
-    let floor_texture = load_texture("assets/environment/kingdom/dungeontile1.png").await.unwrap();
+    let floor_texture = load_texture("assets/environments/kingdom/dungeontile1.png").await.unwrap();
     floor_texture.set_filter(FilterMode::Nearest);
     let tile_size: f32 = 64.0;
     let dungeon_width: usize = 100;
