@@ -9,6 +9,7 @@ mod rooms;
 mod enemies;
 mod player;
 mod dungeon;
+mod loot;
 
 use dungeon::Dungeon;
 
@@ -41,6 +42,8 @@ async fn main() {
     let mut player_health = 100;
     let mut damage_cooldown = 0.0;
     let mut game_over = false;
+    let mut inventory = loot::Inventory::new();
+    let mut loot_drops: Vec<loot::LootDrop> = Vec::new();
     let mut player_x: f32 = 400.0;
     let mut player_y: f32 = 300.0;
     let mut camera = Camera2D {
@@ -670,6 +673,7 @@ async fn main() {
                     room.current_wave = current_wave;
                     room.wave_started = wave_started;
                     room.enemies = enemies.clone();
+                    room.loot_drops = loot_drops.clone();
                 }
 
                 let existing_room_id = dungeon_data.get_connected_room(
@@ -690,12 +694,14 @@ async fn main() {
                     current_wave = saved_room.current_wave;
                     wave_started = saved_room.wave_started;
                     enemies = saved_room.enemies;
+                    loot_drops = saved_room.loot_drops;
                 
                 } else {
                     // Generate and save a new room
                     encounter_complete = false;
                     selected_room = select_room(&destination, &combat_rooms);
                     enemies.clear();
+                    loot_drops.clear();
 
                     current_wave = 0;
                     wave_started = false;
@@ -843,6 +849,21 @@ async fn main() {
             knockback_velocity,
         );
 
+        // Loot pickup
+        for drop in &mut loot_drops {
+            if !drop.collected {
+                let distance = vec2(
+                    (drop.x + 16.0) - (player_x + 64.0),
+                    (drop.y + 16.0) - (player_y + 64.0),
+                ).length();
+
+                if distance < 60.0 {
+                    inventory.add_item(drop.item.clone());
+                    drop.collected = true;
+                }
+            }
+        }
+
         let start_x = (((camera_x - half_view_width) / tile_size)
             .floor() as i32 - 2)
             .max(0) as usize;
@@ -976,8 +997,23 @@ async fn main() {
             current_wave += 1;
             wave_started = false;
 
-            if current_wave >= selected_room.waves.len() {
+            if current_wave >= selected_room.waves.len() && !encounter_complete {
                 encounter_complete = true;
+
+                // Generate a test loot drop
+                let test_item = loot::LootItem::new(
+                    "Gold Coins",
+                    loot::LootType::Currency,
+                    loot::LootRarity::Common,
+                    10,
+                    "A small pile of gold coins.",
+                );
+
+                loot_drops.push(loot::LootDrop::new(
+                    test_item,
+                    player_x + 150.0,
+                    player_y,
+                ));
             }
         }
 
@@ -1135,6 +1171,17 @@ async fn main() {
                 RED,
             );
         }
+
+        for drop in &loot_drops {
+            if !drop.collected {
+                draw_circle(
+                    drop.x + 16.0,
+                    drop.y + 16.0,
+                    12.0,
+                    GOLD,
+                );
+            }
+        }
     }
         set_default_camera();
 
@@ -1166,6 +1213,14 @@ async fn main() {
             68.0,
             22.0,
             WHITE,
+        );
+
+        draw_text(
+            &format!("Gold: {}", inventory.currency),
+            20.0,
+            188.0,
+            22.0,
+            GOLD,
         );
 
         if !encounter_complete {
