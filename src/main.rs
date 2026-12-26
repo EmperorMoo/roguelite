@@ -57,6 +57,8 @@ async fn main() {
     player_texture.set_filter(FilterMode::Nearest);
     let floor_texture = load_texture("assets/environments/kingdom/dungeontile1.png").await.unwrap();
     floor_texture.set_filter(FilterMode::Nearest);
+    //let mossy_texture = load_texture("assets/environments/kingdom/mossy_dungeon_tile.png").await.unwrap();
+    //mossy_texture.set_filter(FilterMode::Nearest);
     let tile_size: f32 = 64.0;
     let dungeon_width: usize = 100;
     let dungeon_height: usize = 100;
@@ -88,7 +90,7 @@ async fn main() {
             doors: vec![
                 Door {
                     direction: DoorDirection::North, 
-                    room_type: RoomType::Treasure,
+                    room_type: RoomType::Shop,
                 },
                 Door {
                     direction: DoorDirection::South, 
@@ -240,7 +242,7 @@ async fn main() {
             doors: vec![
                 Door {
                     direction: DoorDirection::North, 
-                    room_type: RoomType::Treasure,
+                    room_type: RoomType::Shop,
                 },
                 Door {
                     direction: DoorDirection::South, 
@@ -378,7 +380,7 @@ async fn main() {
             doors: vec![
                 Door {
                     direction: DoorDirection::North, 
-                    room_type: RoomType::Treasure,
+                    room_type: RoomType::Shop,
                 },
                 Door {
                     direction: DoorDirection::South, 
@@ -520,12 +522,47 @@ async fn main() {
 
     ]);
 
+    let shop_rooms: Vec<RoomTemplate> = Vec::from([
+        RoomTemplate {
+            width: 30,
+            height: 30,
+            shape: RoomShape::Rectangle,
+
+            doors: vec![
+                Door {
+                    direction: DoorDirection::North,
+                    room_type: RoomType::Combat,
+                },
+                Door {
+                    direction: DoorDirection::South,
+                    room_type: RoomType::Combat,
+                },
+            ],
+
+            obstacles: vec![
+                Obstacle {
+                    x: 12,
+                    y: 8,
+                    width: 6,
+                    height: 2,
+                    obstacle_type: ObstacleType::Barrier,
+                },
+            ],
+
+            spawn_points: vec![
+                SpawnPoint { x: 15, y: 12 },
+            ],
+
+            waves: vec![],
+        },
+    ]);
+
 
     let mut room_index = rand::gen_range(0, combat_rooms.len());
     let mut selected_room = combat_rooms[room_index].clone();
     let mut current_room_number = 1;
     if let Some((destination, _direction)) = &selected_destination {
-        selected_room = select_room(destination, &combat_rooms);
+        selected_room = select_room(destination, &combat_rooms, &shop_rooms);
     }
     let mut room_width = selected_room.width;
     let mut room_height = selected_room.height;
@@ -701,7 +738,7 @@ async fn main() {
                 } else {
                     // Generate and save a new room
                     encounter_complete = false;
-                    selected_room = select_room(&destination, &combat_rooms);
+                    selected_room = select_room(&destination, &combat_rooms, &shop_rooms);
                     enemies.clear();
                     loot_drops.clear();
 
@@ -754,30 +791,52 @@ async fn main() {
                 );
 
                 // Position player at the entrance opposite the direction entered
-                match &direction {
-                    DoorDirection::North => {
-                        player_x = (room_x as f32 + room_width as f32 / 2.0)
-                        * tile_size - 64.0;
-                        player_y = (room_y + room_height - 1) as f32
-                        * tile_size - 64.0;
-                    }
-                    DoorDirection::South => {
-                        player_x = (room_x as f32 + room_width as f32 / 2.0)
-                        * tile_size - 64.0;
-                        player_y = room_y as f32 * tile_size - 64.0;
-                    }
-                    DoorDirection::East => {
-                        player_x = room_x as f32 * tile_size - 64.0;
-                        player_y = (room_y as f32 + room_height as f32 / 2.0)
-                        * tile_size - 64.0;
-                    }
-                    DoorDirection::West => {
-                        player_x = (room_x + room_width - 1) as f32
-                        * tile_size - 64.0;
-                        player_y = (room_y as f32 + room_height as f32 / 2.0)
-                        * tile_size - 64.0;
+                let entrance_direction = match &direction {
+                    DoorDirection::North => DoorDirection::South,
+                    DoorDirection::South => DoorDirection::North,
+                    DoorDirection::East => DoorDirection::West,
+                    DoorDirection::West => DoorDirection::East,
+                };
+
+                if let Some(entrance) = door_positions.iter().find(
+                    |door| door.direction == entrance_direction
+                ) {
+                    player_x = (entrance.x as f32) * tile_size - 64.0;
+                    player_y = (entrance.y as f32) * tile_size - 64.0;
+
+                    match entrance_direction {
+                        DoorDirection::North => player_y += tile_size,
+                        DoorDirection::South => player_y -= tile_size,
+                        DoorDirection::East => player_x -= tile_size,
+                        DoorDirection::West => player_x += tile_size,
                     }
                 }
+                
+                //match &direction {
+                    //DoorDirection::North => {
+                        //player_x = (room_x as f32 + room_width as f32 / 2.0)
+                        //* tile_size - 64.0;
+                        //player_y = (room_y + room_height - 1) as f32 
+                        //* tile_size - 64.0;
+                    //}
+                    //DoorDirection::South => {
+                        //player_x = (room_x as f32 + room_width as f32 / 2.0)
+                        //* tile_size - 64.0;
+                        //player_y = room_y as f32 
+                        //* tile_size - 64.0;
+                    //}
+                    //DoorDirection::East => {
+                        //player_x = room_x as f32 * tile_size - 64.0;
+                        //player_y = (room_y as f32 + room_height as f32 / 2.0)
+                        //* tile_size - 64.0;
+                    //}
+                    //DoorDirection::West => {
+                        //player_x = (room_x + room_width - 1) as f32
+                        //* tile_size - 64.0;
+                        //player_y = (room_y as f32 + room_height as f32 / 2.0)
+                        //* tile_size - 64.0;
+                    //}
+                //}
 
                 spawn_x = player_x;
                 spawn_y = player_y;

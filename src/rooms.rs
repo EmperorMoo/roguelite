@@ -22,6 +22,7 @@ pub enum RoomType {
     Treasure,
     Rest,
     Boss,
+    Shop,
 }
 
 #[derive(Clone)]
@@ -243,7 +244,8 @@ pub fn generate_obstacles(
 
 pub fn select_room(
     room_type: &RoomType,
-    combat_rooms: &[RoomTemplate]
+    combat_rooms: &[RoomTemplate],
+    shop_rooms: &[RoomTemplate],
 ) -> RoomTemplate {
     match room_type {
         RoomType::Combat => {
@@ -262,6 +264,11 @@ pub fn select_room(
 
             combat_rooms[index].clone()
         }
+        RoomType::Shop => {
+            let index = rand::gen_range(0, shop_rooms.len());
+
+            shop_rooms[index].clone()
+        }
         RoomType::Boss => {
             let index = rand::gen_range(0, combat_rooms.len());
 
@@ -276,5 +283,6 @@ pub fn get_room_color(room_type: &RoomType) -> Color {
         RoomType::Treasure => GOLD,
         RoomType::Rest => GREEN,
         RoomType::Boss => BLUE,
+        RoomType::Shop => PURPLE,
     }
 }
