@@ -57,12 +57,13 @@ async fn main() {
     player_texture.set_filter(FilterMode::Nearest);
     let floor_texture = load_texture("assets/environments/kingdom/dungeontile1.png").await.unwrap();
     floor_texture.set_filter(FilterMode::Nearest);
-    //let mossy_texture = load_texture("assets/environments/kingdom/mossy_dungeon_tile.png").await.unwrap();
-    //mossy_texture.set_filter(FilterMode::Nearest);
+    let moss_texture = load_texture("assets/environments/kingdom/moss_dungeon_tile.png").await.unwrap();
+    moss_texture.set_filter(FilterMode::Nearest);
     let tile_size: f32 = 64.0;
     let dungeon_width: usize = 100;
     let dungeon_height: usize = 100;
     let mut dungeon = vec![vec![0; dungeon_width]; dungeon_height];
+    let mut moss_tiles = vec![vec![false; dungeon_width]; dungeon_height];
     let mut was_on_pit = false;
     let mut can_take_pit_damage = true;
     let mut enemies:Vec<Enemy> = Vec::new();
@@ -783,6 +784,16 @@ async fn main() {
                     &selected_room.doors,
                 );
 
+                for y in 0..dungeon_height {
+                    for x in 0..dungeon_width {
+                        if dungeon[y][x] == 1 {
+                            moss_tiles[y][x] = rand::gen_range(0, 100) < 20;
+                        } else {
+                            moss_tiles[y][x] = false;
+                        }
+                    }
+                }
+
                 generate_obstacles(
                     &mut dungeon, 
                     room_x, 
@@ -963,7 +974,7 @@ async fn main() {
                     tile_color,
                 );
 
-                if dungeon[y][x] == 1 {
+                if dungeon[y][x] == 1  && !moss_tiles[y][x] {
                     draw_texture_ex(
                         &floor_texture,
                         x as f32 * tile_size,
@@ -974,7 +985,19 @@ async fn main() {
                             ..Default::default()
                         },
                     );
-                } else {
+                } else if dungeon[y][x] == 1 {
+                    draw_texture_ex(
+                        &moss_texture,
+                        x as f32 * tile_size,
+                        y as f32 * tile_size,
+                        WHITE,
+                        DrawTextureParams {
+                            dest_size: Some(vec2(tile_size, tile_size)),
+                            ..Default::default()
+                        },
+                    );
+                }
+                else {
                     draw_rectangle(
                         x as f32 * tile_size,
                         y as f32 * tile_size,
