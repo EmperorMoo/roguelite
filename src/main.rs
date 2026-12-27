@@ -59,11 +59,13 @@ async fn main() {
     floor_texture.set_filter(FilterMode::Nearest);
     let moss_texture = load_texture("assets/environments/kingdom/moss_dungeon_tile.png").await.unwrap();
     moss_texture.set_filter(FilterMode::Nearest);
+    let cracked_texture = load_texture("assets/environments/kingdom/cracked_dungeon_tile.png").await.unwrap();
+    cracked_texture.set_filter(FilterMode::Nearest);
     let tile_size: f32 = 64.0;
     let dungeon_width: usize = 100;
     let dungeon_height: usize = 100;
     let mut dungeon = vec![vec![0; dungeon_width]; dungeon_height];
-    let mut moss_tiles = vec![vec![false; dungeon_width]; dungeon_height];
+    //let mut moss_tiles = vec![vec![false; dungeon_width]; dungeon_height];
     let mut was_on_pit = false;
     let mut can_take_pit_damage = true;
     let mut enemies:Vec<Enemy> = Vec::new();
@@ -596,6 +598,20 @@ async fn main() {
         &selected_room.obstacles,
     );
 
+    for y in 0..dungeon_height {
+        for x in 0..dungeon_width {
+            if dungeon[y][x] == 1 {
+                let roll = rand::gen_range(0, 100);
+                
+                if roll < 15 {
+                    dungeon[y][x] = 6;
+                } else if roll < 30 {
+                    dungeon[y][x] = 7;
+                }  
+            }
+        }
+    }
+
     player_x = (room_x as f32 + room_width as f32 / 2.0) * tile_size - 64.0;
     player_y = (room_y as f32 + room_height as f32 / 2.0) * tile_size - 64.0;
 
@@ -787,9 +803,13 @@ async fn main() {
                 for y in 0..dungeon_height {
                     for x in 0..dungeon_width {
                         if dungeon[y][x] == 1 {
-                            moss_tiles[y][x] = rand::gen_range(0, 100) < 20;
-                        } else {
-                            moss_tiles[y][x] = false;
+                        let roll = rand::gen_range(0, 100);
+                            
+                            if roll < 15 {
+                                dungeon[y][x] = 6;
+                            } else if roll < 30 {
+                                dungeon[y][x] = 7;
+                            }
                         }
                     }
                 }
@@ -974,7 +994,7 @@ async fn main() {
                     tile_color,
                 );
 
-                if dungeon[y][x] == 1  && !moss_tiles[y][x] {
+                if dungeon[y][x] == 1 {
                     draw_texture_ex(
                         &floor_texture,
                         x as f32 * tile_size,
@@ -985,9 +1005,20 @@ async fn main() {
                             ..Default::default()
                         },
                     );
-                } else if dungeon[y][x] == 1 {
+                } else if dungeon[y][x] == 6 {
                     draw_texture_ex(
                         &moss_texture,
+                        x as f32 * tile_size,
+                        y as f32 * tile_size,
+                        WHITE,
+                        DrawTextureParams {
+                            dest_size: Some(vec2(tile_size, tile_size)),
+                            ..Default::default()
+                        },
+                    );
+                } else if dungeon[y][x] == 7 {
+                    draw_texture_ex(
+                        &cracked_texture,
                         x as f32 * tile_size,
                         y as f32 * tile_size,
                         WHITE,
