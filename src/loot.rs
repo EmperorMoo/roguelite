@@ -37,6 +37,84 @@ impl LootItem {
 }
 
 #[derive(Clone, PartialEq)]
+pub enum WeaponType {
+    Sword,
+    Dagger,
+    Axe,
+    Mace,
+    Spear,
+    Bow,
+    Staff,
+    Wand,
+    Gun,
+}
+
+#[derive(Clone)]
+pub struct Weapon {
+    pub item: LootItem,
+    pub weapon_type: WeaponType,
+    pub damage: f32,
+    pub attack_speed: f32,
+    pub range: f32,
+    pub knockback: f32,
+}
+
+impl Weapon {
+    pub fn new(
+        item: LootItem,
+        weapon_type: WeaponType,
+        damage: f32,
+        attack_speed: f32,
+        range: f32,
+        knockback: f32,
+    ) -> Self {
+        Self {
+            item,
+            weapon_type,  
+            damage,
+            attack_speed,
+            range,
+            knockback,
+        }
+    }
+}
+
+pub fn create_starting_weapon() -> Weapon {
+    Weapon::new(
+        LootItem::new(
+            "Iron Sword",
+            LootType::Weapon,
+            LootRarity::Common,
+            25,
+            "A basic iron sword.",
+        ),
+        WeaponType::Sword,
+        20.0,
+        0.4,
+        180.0,
+        600.0,
+    )
+}
+
+pub fn create_dagger() -> Weapon {
+    Weapon::new(
+        LootItem::new(
+            "Iron Dagger",
+            LootType::Weapon,
+            LootRarity::Common,
+            20,
+            "A small, quick blade.",
+        ),
+        WeaponType::Dagger,
+        12.0,
+        0.2,
+        140.0,
+        300.0,
+    )
+}
+
+
+#[derive(Clone, PartialEq)]
 pub enum LootRarity {
     Common,
     Uncommon,

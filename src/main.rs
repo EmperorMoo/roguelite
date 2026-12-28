@@ -11,6 +11,8 @@ mod player;
 mod dungeon;
 mod loot;
 
+use loot::create_starting_weapon;
+
 use dungeon::Dungeon;
 
 use rooms::{
@@ -43,6 +45,7 @@ async fn main() {
     let mut damage_cooldown = 0.0;
     let mut game_over = false;
     let mut inventory = loot::Inventory::new();
+    let mut equipped_weapon = create_starting_weapon();
     let mut loot_drops: Vec<loot::LootDrop> = Vec::new();
     let mut player_x: f32 = 400.0;
     let mut player_y: f32 = 300.0;
@@ -72,8 +75,6 @@ async fn main() {
     let mut current_wave = 0;
     let mut wave_started = false;
     let mut encounter_complete = false;
-    let player_damage = 20;
-    let player_attack_range = 150.0;
     let mut player_attack_cooldown = 0.0;
     let mut knockback_velocity = vec2(0.0, 0.0);
     let knockback_strength = 700.0;
@@ -1086,7 +1087,7 @@ async fn main() {
         );
 
         if attack_pressed && !game_over && player_attack_cooldown <= 0.0 {
-            player_attack_cooldown = 0.4;
+            player_attack_cooldown = equipped_weapon.attack_speed;
 
             for enemy in &mut enemies {
                 let distance_to_enemy = vec2(
@@ -1094,15 +1095,15 @@ async fn main() {
                     (enemy.y + 32.0) - (player_y + 64.0),
                 );
 
-                if distance_to_enemy.length() <= player_attack_range {
-                    enemy.health -= player_damage;
+                if distance_to_enemy.length() <= equipped_weapon.range {
+                    enemy.health -= equipped_weapon.damage as i32;
                     
                 let knockback_direction = vec2(
                     (enemy.x + 32.0) - (player_x + 64.0),
                     (enemy.y + 32.0) - (player_y + 64.0),
                 ).normalize_or_zero();
 
-                enemy.knockback_velocity = knockback_direction * 600.0 / enemy.knockback_resistance;
+                enemy.knockback_velocity = knockback_direction * equipped_weapon.knockback / enemy.knockback_resistance;
                 enemy.knockback_timer = 0.2;
                 }
             }
