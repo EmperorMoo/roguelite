@@ -1147,6 +1147,7 @@ async fn main() {
             }
         }
 
+        let delta_time = get_frame_time();
         let enemy_positions: Vec<Vec2> = enemies
         .iter()
         .map(|enemy| vec2(enemy.x, enemy.y))
@@ -1156,7 +1157,7 @@ async fn main() {
             for (index, enemy) in enemies.iter_mut().enumerate() {
 
                 if enemy.attack_cooldown > 0.0 {
-                    enemy.attack_cooldown -= get_frame_time();
+                    enemy.attack_cooldown -= delta_time;
 
                     if enemy.attack_cooldown < 0.0 {
                         enemy.attack_cooldown = 0.0;
@@ -1174,10 +1175,12 @@ async fn main() {
                     invincibility_timer = 1.0;
                     enemy.attack_cooldown = 1.5;
 
-                    let knockback_direction = vec2(
-                        (player_x + 64.0) - (enemy.x + 32.0),
-                        (player_y + 64.0) - (enemy.y + 32.0),
-                    ).normalize_or_zero();
+                    let knockback_direction = distance_to_player.normalize_or_zero();
+
+                    //let knockback_direction = vec2(
+                        //(player_x + 64.0) - (enemy.x + 32.0),
+                        //(player_y + 64.0) - (enemy.y + 32.0),
+                    //).normalize_or_zero();
 
                     knockback_velocity = knockback_direction * knockback_strength;
                     knockback_timer = 0.2;
@@ -1203,20 +1206,27 @@ async fn main() {
                         }
 
                         let distance = vec2(enemy.x, enemy.y) - *other_position;
-                        let distance_length = distance.length();
+                        let distance_squared = distance.length_squared();
 
-                        if distance_length > 0.0 && distance_length < 100.0 {
-                            seperation+= distance.normalize() * (100.0 - distance_length) / 100.0;
+                        if distance_squared >= 10000.0 {
+                            continue;
+                        }
+
+                        if distance_squared > 0.0 && distance_squared < 10000.0 {
+                            let distance_length = distance_squared.sqrt();
+
+                            seperation += distance / distance_length 
+                            * (100.0 - distance_length) / 100.0;
                         }
                     }
                 
                 let combined_direction = (enemy_direction + seperation * 1.5).normalize_or_zero();
-                let movement = combined_direction * enemy.speed * get_frame_time();
+                let movement = combined_direction * enemy.speed * delta_time;
 
                 if enemy.knockback_timer > 0.0 {
-                    enemy.knockback_timer -= get_frame_time();
+                    enemy.knockback_timer -= delta_time;
 
-                    let knockback_movement = enemy.knockback_velocity * get_frame_time();
+                    let knockback_movement = enemy.knockback_velocity * delta_time;
 
                     let next_x = enemy.x + knockback_movement.x;
 
@@ -1229,7 +1239,7 @@ async fn main() {
                     if !collision::check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
                         enemy.y = next_y;
                     }
-                }
+                } else {
 
                 let next_x = enemy.x + movement.x;
 
@@ -1242,6 +1252,7 @@ async fn main() {
                 if !collision::check_collision(&dungeon, enemy.x, next_y, 63.0, tile_size) {
                     enemy.y = next_y;
                 }
+            }
             }
         }
 
