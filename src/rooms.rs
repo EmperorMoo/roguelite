@@ -16,7 +16,7 @@ pub enum DoorDirection {
     West,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum RoomType {
     Combat,
     Treasure,

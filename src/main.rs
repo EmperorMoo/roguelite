@@ -45,6 +45,8 @@ async fn main() {
     let mut damage_cooldown = 0.0;
     let mut game_over = false;
     let mut inventory = loot::Inventory::new();
+    let shop_stock = loot::create_shop_stock();
+    let mut shop_open = false;
     let mut equipped_weapon = create_starting_weapon();
     inventory.add_weapon(equipped_weapon.clone());
     let mut loot_drops: Vec<loot::LootDrop> = Vec::new();
@@ -876,6 +878,12 @@ async fn main() {
                 room_transition_cooldown = 0.75;
             }
 
+            let current_room = dungeon_data.get_room(dungeon_data.current_room_id).unwrap();
+
+            if current_room.room_type == RoomType::Shop {
+                println!("Entered shop!");
+            }
+
             room_transition = false;
         }
 
@@ -1366,6 +1374,56 @@ async fn main() {
             GOLD,
         );
 
+        if shop_open {
+            draw_rectangle(
+                screen_width() / 2.0 - 200.0,
+                screen_height() / 2.0 - 150.0,
+                400.0,
+                300.0,
+                DARKGRAY,
+            );
+
+            draw_text(
+                "WEAPON SHOP",
+                screen_width() / 2.0 - 100.0,
+                screen_height() / 2.0 - 100.0,
+                30.0,
+                GOLD,
+            );
+
+            for (index, weapon) in shop_stock.iter().enumerate() {
+                draw_text(
+                    &format!("{} - {} Gold", weapon.item.name, weapon.item.value),
+                    screen_width() / 2.0 - 170.0,
+                    screen_height() / 2.0 - 40.0 + index as f32 * 40.0,
+                    22.0,
+                    WHITE,
+                );
+            }
+
+            draw_text(
+                "Press E to close",
+                screen_width() / 2.0 - 90.0,
+                screen_height() / 2.0 + 120.0,
+                18.0,
+                WHITE,
+            );
+        }
+
+        if shop_open {
+            if is_key_pressed(KeyCode::Key1) {
+                if let Some(weapon) = shop_stock.get(0) {
+                    inventory.purchase(weapon.clone());
+                }
+            }
+
+            if is_key_pressed(KeyCode::Key2) {
+                if let Some(weapon) = shop_stock.get(1) {
+                    inventory.purchase(weapon.clone());
+                }
+            }
+        }
+
         if !encounter_complete {
             draw_text(
                 &format!(
@@ -1428,6 +1486,14 @@ async fn main() {
                 println!("Restarting game!");
             }
         }
+
+        if is_key_pressed(KeyCode::E) && !game_over {
+                let current_room = dungeon_data.get_room(dungeon_data.current_room_id).unwrap();
+
+                if current_room.room_type == RoomType::Shop {
+                    shop_open = !shop_open;
+                }
+            }    
 
         draw_text(
             &format!("Room: {}", current_room_number),
