@@ -46,6 +46,7 @@ async fn main() {
     let mut game_over = false;
     let mut inventory = loot::Inventory::new();
     let mut equipped_weapon = create_starting_weapon();
+    inventory.add_weapon(equipped_weapon.clone());
     let mut loot_drops: Vec<loot::LootDrop> = Vec::new();
     let mut player_x: f32 = 400.0;
     let mut player_y: f32 = 300.0;

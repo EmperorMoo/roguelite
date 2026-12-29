@@ -91,7 +91,7 @@ pub fn create_starting_weapon() -> Weapon {
         WeaponType::Sword,
         20.0,
         0.4,
-        180.0,
+        170.0,
         600.0,
     )
 }
@@ -110,6 +110,23 @@ pub fn create_dagger() -> Weapon {
         0.2,
         140.0,
         300.0,
+    )
+}
+
+pub fn create_greatsword() -> Weapon {
+    Weapon::new(
+        LootItem::new(
+            "Iron Greatsword",
+            LootType::Weapon,
+            LootRarity::Uncommon,
+            50,
+            "A massive iron greatsword.",
+        ),
+        WeaponType::Sword,
+        35.0,
+        0.8,
+        190.0,
+        900.0,
     )
 }
 
@@ -146,6 +163,7 @@ impl LootDrop {
 #[derive(Clone)]
 pub struct Inventory {
     pub items: Vec<LootItem>,
+    pub weapons: Vec<Weapon>,
     pub currency: u32,
 }
 
@@ -153,6 +171,7 @@ impl Inventory {
     pub fn new() -> Self {
         Self {
             items: Vec::new(),
+            weapons: Vec::new(),
             currency: 0,
         }
     }
@@ -163,6 +182,20 @@ impl Inventory {
         } else {
             self.items.push(item);
         }
+    }
+
+    pub fn add_weapon(&mut self, weapon: Weapon) {
+        self.weapons.push(weapon);
+    }
+
+    pub fn purchase(&mut self, weapon: Weapon) -> bool{
+        if self.currency < weapon.item.value {
+            return false;
+        }
+
+        self.currency -= weapon.item.value;
+        self.add_weapon(weapon);
+        true
     }
 }
 
@@ -210,4 +243,11 @@ pub fn generate_loot() -> LootItem {
             "An enormous pile of gold coins.",
         ),
     }
+}
+
+pub fn create_shop_stock() -> Vec<Weapon> {
+    vec![
+        create_dagger(),
+        create_greatsword(),
+    ]
 }
