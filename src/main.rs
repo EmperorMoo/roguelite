@@ -47,6 +47,9 @@ async fn main() {
     let mut inventory = loot::Inventory::new();
     let shop_stock = loot::create_shop_stock();
     let mut shop_open = false;
+    let mut inventory_open = false;
+    let mut shop_message = String::new();
+    let mut shop_message_timer = 0.0;
     let mut equipped_weapon = create_starting_weapon();
     inventory.add_weapon(equipped_weapon.clone());
     let mut loot_drops: Vec<loot::LootDrop> = Vec::new();
@@ -684,6 +687,14 @@ async fn main() {
 
             if player_attack_cooldown < 0.0 {
                 player_attack_cooldown = 0.0;
+            }
+        }
+
+        if shop_message_timer > 0.0 {
+            shop_message_timer -= get_frame_time();
+
+            if shop_message_timer <= 0.0 {
+                shop_message.clear();
             }
         }
 
@@ -1374,6 +1385,69 @@ async fn main() {
             GOLD,
         );
 
+        if inventory_open {
+            let panel_x = screen_width() / 2.0 - 200.0;
+            let panel_y = screen_height() / 2.0 - 180.0;
+
+            // Panel background
+            draw_rectangle(
+                panel_x,
+                panel_y,
+                400.0,
+                360.0,
+                DARKGRAY,
+            );
+
+            // Panel border
+            draw_rectangle_lines(
+                panel_x,
+                panel_y,
+                400.0,
+                360.0,
+                3.0,
+                WHITE,
+            );
+
+            // Title
+            draw_text(
+                "Inventory",
+                panel_x + 125.0,
+                panel_y + 40.0,
+                28.0,
+                GOLD,
+            );
+
+            // Weapon List
+            for (index, weapon) in inventory.weapons.iter().enumerate() {
+                let weapon_y = panel_y + 100.0 + index as f32 * 40.0;
+
+                let equipped = weapon.item.name == equipped_weapon.item.name;
+
+                let weapon_text = if equipped {
+                    format!("{} - EQUIPPED", weapon.item.name)
+                } else {
+                    format!("{} - {}", weapon.item.name, index + 1)
+                };
+
+                draw_text(
+                    &weapon_text,
+                    panel_x + 40.0,
+                    weapon_y,
+                    22.0,
+                    if equipped { GOLD } else { WHITE },
+                );
+            }
+
+            // Close instructions
+            draw_text(
+                "Press I to close",
+                panel_x + 125.0,
+                panel_y + 335.0,
+                18.0,
+                WHITE,
+            );
+        }
+
         if shop_open {
             draw_rectangle(
                 screen_width() / 2.0 - 200.0,
@@ -1413,16 +1487,63 @@ async fn main() {
         if shop_open {
             if is_key_pressed(KeyCode::Key1) {
                 if let Some(weapon) = shop_stock.get(0) {
-                    inventory.purchase(weapon.clone());
+                    if inventory.weapons.iter().any(|owned| owned.item.name == weapon.item.name) {
+                        shop_message = "Already owned!".to_string();
+                    } else if inventory.purchase(weapon.clone()) {
+                        shop_message = format!("Purchased {}!", weapon.item.name);
+                    } else {
+                        shop_message = "Not enough gold!".to_string();
+                    }
+
+                    shop_message_timer = 2.0;
                 }
             }
 
             if is_key_pressed(KeyCode::Key2) {
                 if let Some(weapon) = shop_stock.get(1) {
-                    inventory.purchase(weapon.clone());
+                if inventory.weapons.iter().any(|owned| owned.item.name == weapon.item.name) {
+                    shop_message = "Already owned!".to_string();
+                } else if inventory.purchase(weapon.clone()) {
+                    shop_message = format!("Purchased {}!", weapon.item.name);
+                } else {
+                    shop_message = "Not enough gold!".to_string();
+                }
+
+                shop_message_timer = 2.0;
                 }
             }
         }
+
+        if !shop_open {
+            if is_key_pressed(KeyCode::Key1) {
+                if let Some(weapon) = inventory.weapons.get(0) {
+                    equipped_weapon = weapon.clone();
+                }
+            }
+            if is_key_pressed(KeyCode::Key2) {
+            if let Some(weapon) = inventory.weapons.get(1) {
+                equipped_weapon = weapon.clone();
+            }
+        }
+
+        if is_key_pressed(KeyCode::Key3) {
+            if let Some(weapon) = inventory.weapons.get(2) {
+                equipped_weapon = weapon.clone();
+            }
+        }
+    }
+        
+        
+
+        if shop_message_timer > 0.0 {
+                draw_text(
+                    &shop_message,
+                    screen_width() / 2.0 - 120.0,
+                    screen_height() / 2.0 + 180.0,
+                    22.0,
+                    YELLOW,
+                );
+            }
 
         if !encounter_complete {
             draw_text(
@@ -1494,6 +1615,12 @@ async fn main() {
                     shop_open = !shop_open;
                 }
             }    
+
+        if is_key_pressed(KeyCode::I) && !game_over {
+            if !shop_open {
+                inventory_open = !inventory_open;
+            }
+        }
 
         draw_text(
             &format!("Room: {}", current_room_number),

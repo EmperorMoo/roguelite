@@ -189,7 +189,9 @@ impl Inventory {
     }
 
     pub fn purchase(&mut self, weapon: Weapon) -> bool{
-        if self.currency < weapon.item.value {
+        if self.currency < weapon.item.value 
+        || self.weapons.iter().any(|owned| owned.item.name == weapon.item.name)
+        {
             return false;
         }
 
