@@ -47,6 +47,7 @@ async fn main() {
     let mut inventory = loot::Inventory::new();
     let shop_stock = loot::create_shop_stock();
     let mut shop_open = false;
+    let mut pending_purchase: Option<usize> = None;
     let mut inventory_open = false;
     let mut shop_message = String::new();
     let mut shop_message_timer = 0.0;
@@ -1466,10 +1467,12 @@ async fn main() {
             );
 
             for (index, weapon) in shop_stock.iter().enumerate() {
+                let item_y = screen_height() / 2.0 - 40.0 + index as f32 * 60.0;
+
                 draw_text(
-                    &format!("{} - {} Gold", weapon.item.name, weapon.item.value),
+                    &format!("{} -{} Gold", weapon.item.name, weapon.item.value),
                     screen_width() / 2.0 - 170.0,
-                    screen_height() / 2.0 - 40.0 + index as f32 * 40.0,
+                    item_y,
                     22.0,
                     WHITE,
                 );
@@ -1484,9 +1487,78 @@ async fn main() {
             );
         }
 
-        if shop_open {
-            if is_key_pressed(KeyCode::Key1) {
-                if let Some(weapon) = shop_stock.get(0) {
+        if let Some(index) = pending_purchase {
+            if let Some(weapon) = shop_stock.get(index) {
+                let panel_x = screen_width() / 2.0 - 200.0;
+                let panel_y = screen_height() / 2.0 - 100.0;
+
+                draw_rectangle(
+                    panel_x,
+                    panel_y,
+                    400.0,
+                    200.0,
+                    DARKGRAY,
+                );
+
+                draw_rectangle_lines(
+                    panel_x,
+                    panel_y,
+                    400.0,
+                    200.0,
+                    3.0,
+                    WHITE,
+                );
+
+                draw_text (
+                    "CONFIRM PURCHASE",
+                    panel_x + 70.0,
+                    panel_y + 40.0,
+                    26.0,
+                    GOLD,
+                );
+
+                draw_text(
+                    &format!("{} - {} Gold", weapon.item.name, weapon.item.value),
+                    panel_x + 40.0,
+                    panel_y + 85.0,
+                    22.0,
+                    WHITE,
+                );
+
+                draw_text(
+                    "Confirm: Enter     Cancel: Esc",
+                    panel_x + 40.0,
+                    panel_y + 155.0,
+                    18.0,
+                    WHITE,
+                );
+            }
+        }
+
+        if shop_open && pending_purchase.is_none() {
+            let mouse_position = mouse_position();
+            
+            for (index, weapon) in shop_stock.iter().enumerate() {
+                let item_y = screen_height() / 2.0 - 40.0 + index as f32 * 60.0;
+                
+                let item_rect = Rect::new(
+                    screen_width() / 2.0 - 170.0,
+                    item_y - 25.0,
+                    350.0,
+                    35.0,
+                );
+
+                if is_mouse_button_pressed(MouseButton::Left)
+                    && item_rect.contains(vec2(mouse_position.0, mouse_position.1))
+                {
+                    pending_purchase = Some(index);
+                }  
+            }
+        }
+
+        if let Some(index) = pending_purchase {
+            if is_key_pressed(KeyCode::Enter) {
+                if let Some(weapon) = shop_stock.get(index) {
                     if inventory.weapons.iter().any(|owned| owned.item.name == weapon.item.name) {
                         shop_message = "Already owned!".to_string();
                     } else if inventory.purchase(weapon.clone()) {
@@ -1497,20 +1569,12 @@ async fn main() {
 
                     shop_message_timer = 2.0;
                 }
+
+                pending_purchase = None;
             }
 
-            if is_key_pressed(KeyCode::Key2) {
-                if let Some(weapon) = shop_stock.get(1) {
-                if inventory.weapons.iter().any(|owned| owned.item.name == weapon.item.name) {
-                    shop_message = "Already owned!".to_string();
-                } else if inventory.purchase(weapon.clone()) {
-                    shop_message = format!("Purchased {}!", weapon.item.name);
-                } else {
-                    shop_message = "Not enough gold!".to_string();
-                }
-
-                shop_message_timer = 2.0;
-                }
+            if is_key_pressed(KeyCode::Escape) {
+                pending_purchase = None;
             }
         }
 
