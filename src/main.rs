@@ -1387,7 +1387,7 @@ async fn main() {
         );
 
         if inventory_open {
-            let panel_x = screen_width() / 2.0 - 200.0;
+            let panel_x = screen_width() / 2.0 - 300.0;
             let panel_y = screen_height() / 2.0 - 180.0;
 
             // Panel background
@@ -1490,46 +1490,135 @@ async fn main() {
         if let Some(index) = pending_purchase {
             if let Some(weapon) = shop_stock.get(index) {
                 let panel_x = screen_width() / 2.0 - 200.0;
-                let panel_y = screen_height() / 2.0 - 100.0;
+                let panel_y = screen_height() / 2.0 - 150.0;
 
+                // Panel background
                 draw_rectangle(
                     panel_x,
                     panel_y,
                     400.0,
-                    200.0,
+                    300.0,
                     DARKGRAY,
                 );
 
+                // Panel outline
                 draw_rectangle_lines(
                     panel_x,
                     panel_y,
                     400.0,
-                    200.0,
+                    300.0,
                     3.0,
                     WHITE,
                 );
 
+                // Title
                 draw_text (
                     "CONFIRM PURCHASE",
-                    panel_x + 70.0,
+                    panel_x + 200.0 - measure_text("CONFIRM PURCHASE", None, 26, 1.0).width / 2.0,
                     panel_y + 40.0,
                     26.0,
                     GOLD,
                 );
 
+                // Weapon name and price
+                let weapon_name = format!("{} - {} Gold", weapon.item.name, weapon.item.value);
+
                 draw_text(
                     &format!("{} - {} Gold", weapon.item.name, weapon.item.value),
-                    panel_x + 40.0,
+                    panel_x + 200.0 - measure_text(
+                        &format!("{} - {} Gold", weapon.item.name, weapon.item.value),
+                        None,
+                        22,
+                        1.0,
+                    ).width / 2.0,
                     panel_y + 85.0,
                     22.0,
                     WHITE,
                 );
 
                 draw_text(
-                    "Confirm: Enter     Cancel: Esc",
-                    panel_x + 40.0,
-                    panel_y + 155.0,
+                    &format!("Damage: {}", weapon.damage),
+                    panel_x + 200.0 - measure_text(
+                        &format!("Damage: {}", weapon.damage),
+                        None,
+                        18,
+                        1.0,
+                    ).width / 2.0,
+                    panel_y + 125.0,
                     18.0,
+                    WHITE,
+                );
+
+                draw_text(
+                    &format!("Attack Speed: {}", weapon.attack_speed),
+                    panel_x + 200.0 - measure_text(
+                        &format!("Attack Speed: {}", weapon.attack_speed),
+                        None,
+                        18,
+                        1.0,
+                    ).width / 2.0,
+                    panel_y + 150.0,
+                    18.0,
+                    WHITE,
+                );
+
+                draw_text(
+                    &format!("Range: {}", weapon.range),
+                    panel_x + 200.0 - measure_text(
+                        &format!("Range: {}", weapon.range),
+                        None,
+                        18,
+                        1.0,
+                    ).width / 2.0,
+                    panel_y + 175.0,
+                    18.0,
+                    WHITE,
+                );
+
+                draw_text(
+                    &format!("Knockback: {}", weapon.knockback),
+                    panel_x + 200.0 - measure_text(
+                        &format!("Knockback: {}", weapon.knockback),
+                        None,
+                        18,
+                        1.0,
+                    ).width / 2.0,
+                    panel_y + 200.0,
+                    18.0,
+                    WHITE,
+                );
+
+                // Confirm button
+                draw_rectangle(
+                    panel_x + 45.0,
+                    panel_y + 235.0,
+                    140.0,
+                    40.0,
+                    DARKGREEN,
+                );
+
+                draw_text(
+                    "CONFIRM",
+                    panel_x + 78.0,
+                    panel_y + 261.0,
+                    20.0,
+                    WHITE,
+                );
+
+                // Cancel button
+                draw_rectangle(
+                    panel_x + 215.0,
+                    panel_y + 235.0,
+                    140.0,
+                    40.0,
+                    MAROON,
+                );
+
+                draw_text(
+                    "CANCEL",
+                    panel_x + 255.0,
+                    panel_y + 261.0,
+                    20.0,
                     WHITE,
                 );
             }
@@ -1557,6 +1646,46 @@ async fn main() {
         }
 
         if let Some(index) = pending_purchase {
+            let panel_x = screen_width() / 2.0 - 200.0;
+            let panel_y = screen_height() / 2.0 - 150.0;
+            
+            let confirm_button = Rect::new(
+                panel_x + 45.0,
+                panel_y + 235.0,
+                140.0,
+                40.0,
+            );
+
+            let cancel_button = Rect::new(
+                panel_x + 215.0,
+                panel_y + 235.0,
+                140.0,
+                40.0,
+            );
+
+            let mouse_pos = mouse_position();
+            let mouse_point = vec2(mouse_pos.0, mouse_pos.1);
+
+            if is_mouse_button_pressed(MouseButton::Left) {
+                if confirm_button.contains(mouse_point) {
+                    if let Some(weapon) = shop_stock.get(index) {
+                        if inventory.weapons.iter().any(|owned| owned.item.name == weapon.item.name) {
+                            shop_message = "Already owned!".to_string();
+                        } else if inventory.purchase(weapon.clone()) {
+                            shop_message = format!("Purchased {}!", weapon.item.name);
+                        } else {
+                            shop_message = "Not enough gold!".to_string();
+                        }
+
+                        shop_message_timer = 2.0;
+                    }
+
+                    pending_purchase = None;
+                } else if cancel_button.contains(mouse_point) {
+                    pending_purchase = None;
+                }
+            }
+
             if is_key_pressed(KeyCode::Enter) {
                 if let Some(weapon) = shop_stock.get(index) {
                     if inventory.weapons.iter().any(|owned| owned.item.name == weapon.item.name) {
